@@ -1,3 +1,9 @@
+# NOTE: fira-code-400.woff2 and fira-code-500.woff2 are currently byte-identical
+# (both carry the SHA-256 below). Keep both files in this repo; do not delete or
+# "fix" a single copy locally. The duplication must be corrected centrally in the
+# brand source of truth (https://github.com/zhubao315/active-watch/tree/main/brand)
+# and re-synced with brand/sync.sh. Hash lines are intentionally unchanged: the
+# Brand Guard workflow verifies this manifest, and sha256sum ignores these comments.
 798363fbcdccef1a82f2d205fe45f673ffdd3368e48a8cbd0d18d54d194be5a1  BRAND_SYSTEM.md
 11d3dd29cf5ccd81389e210746da289ac195aa08665ee9d0c592c1c0399ccd39  dashboard/brand-tokens.css
 c9e13d7a76f145dc0f3b7352c40fab7855efa749d2bc3afb0a234ffb625018ba  dashboard/brand/active-logo-dark.svg

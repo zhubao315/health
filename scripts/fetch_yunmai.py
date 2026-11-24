@@ -1,8 +1,9 @@
 """Fetch all body-composition records from Yunmai (好轻) cloud.
 
 Reverse-engineered flow (login -> access token -> chart list), same as the
-open-source yunmai extractors. Credentials are passed on the command line and
-never written to disk.
+open-source yunmai extractors. Credentials and the app secret come from the
+environment in CI; positional arguments are kept only as a local-dev fallback.
+Raw response bodies (which contain access/refresh tokens) are never printed.
 """
 
 import base64, hashlib, json, os, sys, time, urllib.parse
@@ -10,14 +11,34 @@ import requests
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
 
-ACCOUNT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("YUNMAI_ACCOUNT")
-PASSWORD = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("YUNMAI_PASSWORD")
-if not ACCOUNT or not PASSWORD:
+
+def _credential(name, argv_index, warning):
+    """Read a credential from the environment, with an argv fallback for local dev."""
+    value = os.environ.get(name)
+    if value:
+        return value
+    if len(sys.argv) > argv_index:
+        print(f"warning: {warning}", file=sys.stderr)
+        return sys.argv[argv_index]
     sys.exit(
-        "usage: python scripts/fetch_yunmai.py [phone] [password] [out.json]\n"
-        "       or set YUNMAI_ACCOUNT / YUNMAI_PASSWORD"
+        f"missing required environment variable {name}; "
+        "see README (本地运行 / 环境变量)"
     )
-SECRET = "AUMtyBDV3vklBr6wtA2putAMwtmVcD5b"
+
+
+ACCOUNT = _credential(
+    "YUNMAI_ACCOUNT", 1, "passing the account on the command line is deprecated; use YUNMAI_ACCOUNT"
+)
+PASSWORD = _credential(
+    "YUNMAI_PASSWORD", 2, "passing the password on the command line is insecure; use YUNMAI_PASSWORD"
+)
+SECRET = os.environ.get("YUNMAI_APP_SECRET")
+if not SECRET:
+    sys.exit(
+        "missing required environment variable YUNMAI_APP_SECRET "
+        "(Yunmai signing secret); see README (本地运行 / 环境变量)"
+    )
+
 UA = (
     "google/android(10,29) channel(huawei) app(4.25,42500010)"
     "screen(w,h=1080,1794)/scale"
@@ -32,6 +53,19 @@ PUBKEY = (
 
 def md5(s):
     return hashlib.md5(s.encode()).hexdigest()
+
+
+def _brief(response):
+    """Status code plus a non-sensitive summary; never echo tokens in a body."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return f"{response.status_code} bytes={len(response.content)}"
+    if isinstance(payload, dict):
+        result = payload.get("result")
+        code = result.get("code") if isinstance(result, dict) else None
+        return f"{response.status_code} result_code={code} keys={sorted(payload)}"
+    return f"{response.status_code} type={type(payload).__name__}"
 
 
 account_b64 = base64.b64encode(ACCOUNT.encode()).decode()
@@ -58,7 +92,7 @@ r = requests.post(
     data=payload,
     timeout=30,
 )
-print("login:", r.status_code, r.text[:200])
+print("login:", _brief(r))
 login = r.json()
 if login.get("result", {}).get("code") != 0:
     sys.exit("login failed")
@@ -77,7 +111,7 @@ tr = requests.post(
     data=tpayload,
     timeout=30,
 )
-print("token:", tr.status_code, tr.text[:160])
+print("token:", _brief(tr))
 token = tr.json()["data"]["accessToken"]
 
 code = str(int(time.time()))
@@ -95,7 +129,7 @@ dr = requests.get(
     },
     timeout=60,
 )
-print("data:", dr.status_code)
+print("data:", _brief(dr))
 data = dr.json()
 rows = data.get("data", {}).get("rows", [])
 print("rows:", len(rows))

@@ -11,10 +11,8 @@ on:
     - cron: '35 20 * * 0'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Least-privilege permissions are set per job below: only sync commits data;
+# only deploy publishes to Pages.
 
 concurrency:
   group: health-sync
@@ -26,7 +24,10 @@ env:
 jobs:
   sync:
     name: Sync body composition
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,13 +37,22 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Run unit tests
+        run: |
+          python -m unittest discover -s tests -q
+          # Some tests rebuild analysis/metrics.json from tiny fixtures. This
+          # job has no analysis step to regenerate it, so restore the real
+          # snapshot before the commit below can pick it up with `git add -A`.
+          git checkout -- analysis/metrics.json
+
       - name: Install fetch dependencies
-        run: pip install --quiet requests pycryptodome
+        run: pip install --quiet -r requirements.txt
 
       - name: Fetch Yunmai records
         env:
           YUNMAI_ACCOUNT: ${{ secrets.YUNMAI_ACCOUNT }}
           YUNMAI_PASSWORD: ${{ secrets.YUNMAI_PASSWORD }}
+          YUNMAI_APP_SECRET: ${{ secrets.YUNMAI_APP_SECRET }}
         run: YUNMAI_OUT=/tmp/yunmai.json python scripts/fetch_yunmai.py
 
       - name: Import into SQLite
@@ -50,6 +60,14 @@ jobs:
 
       - name: Rebuild dashboard from the database
         run: python -m coros_health.cli --build-only
+
+      - name: Verify dashboard artifacts
+        # No new dependencies: just make sure every shipped file the deploy
+        # stamps and uploads is present and non-empty before committing.
+        run: |
+          for f in dashboard/index.html dashboard/app.js dashboard/style.css dashboard/cross_sport.js dashboard/brand-tokens.css dashboard/data.json dashboard/data_quality.json; do
+            test -s "$f"
+          done
 
       - name: Commit new weigh-ins
         run: |
@@ -67,7 +85,12 @@ jobs:
   deploy:
     name: Deploy dashboard
     needs: sync
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -79,11 +102,16 @@ jobs:
 
       - name: Stamp asset fingerprints
         run: |
-          V=$(cat dashboard/app.js dashboard/style.css | sha1sum | cut -c1-12)
+          # Content hash of all shipped JS/CSS: every ?v=<hash> reference moves
+          # together so a new deploy never pairs new HTML with stale assets.
+          V=$(cat dashboard/app.js dashboard/style.css dashboard/cross_sport.js dashboard/brand-tokens.css | sha1sum | cut -c1-12)
           sed -i "s/__BUILD_HASH__/${V}/g" dashboard/index.html dashboard/app.js
           echo "asset build: ${V}"
+          # fail the deploy if stamping did not take effect on both sides
           grep -q "window.__ASSET_BUILD__ = \"${V}\"" dashboard/index.html
           grep -q "ASSET_BUILD = '${V}'" dashboard/app.js
+          grep -q "cross_sport.js?v=${V}" dashboard/index.html
+          grep -q "brand-tokens.css?v=${V}" dashboard/index.html
 
       - name: Upload dashboard
         uses: actions/upload-pages-artifact@v3
@@ -93,3 +121,48 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  freshness:
+    # Runs after deploy so a data problem never blocks publishing the panel.
+    # Same lightweight gate as health_sync.yml: "we failed to fetch" is red,
+    # "the source has no data" is a warning only (e.g. scale not used).
+    name: Data freshness check
+    needs:
+      - sync
+      - deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Verify the archive is current
+        run: |
+          python3 - <<'PY'
+          import json, sys
+
+          q = json.load(open('dashboard/data_quality.json', encoding='utf-8'))
+          latest = q.get('latest_data_date')
+          days = q.get('days_since_latest')
+          status = q.get('sync_status')
+          errors = q.get('partial_fetch_errors') or {}
+          print(f'latest={latest} days_since={days} status={status}')
+
+          if errors:
+              print('::error::partial fetch failure: ' + ', '.join(sorted(errors)))
+              for table, msg in errors.items():
+                  print(f'::error::{table}: {msg}')
+              sys.exit(1)
+
+          if status == 'stale':
+              print(f'::warning::no new source data for {days} days (device not worn?)')
+          elif status == 'empty':
+              print('::error::archive is empty')
+              sys.exit(1)
+          else:
+              print('archive is current')
+          PY

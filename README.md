@@ -242,7 +242,17 @@ python -m coros_health.cli --incremental
 # 全量回填（首次）
 python -m coros_health.cli --start 2024-01-01
 
-# 跑测试（67 条：指标定义 / 存储 / 解析 / 质量审计）
+# 好轻（Yunmai）体重同步：body_sync.yml 从仓库 Secrets 注入以下变量，
+# 本地手动抓取时在当前 shell 里导出即可。不要把密钥写进脚本或提交到仓库；
+# 位置参数仅作为本地调试的兜底，CI 一律走环境变量。
+export YUNMAI_ACCOUNT="..."
+export YUNMAI_PASSWORD="..."
+export YUNMAI_APP_SECRET="..."          # 签名密钥，必填
+export YUNMAI_OUT=/tmp/yunmai.json      # 可选，输出 JSON 路径
+python scripts/fetch_yunmai.py
+python scripts/import_yunmai.py "$YUNMAI_OUT"
+
+# 跑测试（82 条：指标定义 / 存储 / 解析 / 质量审计）
 python -m unittest discover -s tests -q
 
 # 生成分析摘要

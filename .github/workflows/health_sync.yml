@@ -22,10 +22,8 @@ on:
       - README.md
       - .github/workflows/health_sync.yml
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Least-privilege permissions are set per job below: only sync commits data;
+# only deploy publishes to Pages.
 
 concurrency:
   group: health-sync
@@ -37,7 +35,10 @@ env:
 jobs:
   sync:
     name: Sync health data
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
@@ -115,7 +116,12 @@ jobs:
       needs.sync.outputs.changed == 'true' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'chore: sync health data'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -151,7 +157,8 @@ jobs:
         # console.error, so a broken build can never reach Pages.
         run: |
           set -o pipefail
-          npm install --no-fund --no-audit playwright-core
+          # Pin the smoke-test runner so a surprise npm major cannot break deploys.
+          npm install --no-fund --no-audit playwright-core@1.55.0
           npx playwright-core install --with-deps chromium-headless-shell
           SHELL_BIN="$(find "$HOME/.cache/ms-playwright" -type f \
             \( -name chrome-headless-shell -o -name headless_shell \) | head -n1)"
@@ -184,7 +191,10 @@ jobs:
     needs:
       - sync
       - deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
