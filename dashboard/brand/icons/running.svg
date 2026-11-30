@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" aria-label="RUNNING">
-  <title>RUNNING</title>
-  <!-- A running trail: the route climbs away from the start. -->
-  <path d="M2.5 18.8c3.7 0 4-9.3 8.8-9.3 3.1 0 4.2 4 7.2 4"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M15.6 10.9 18.7 13.5l-3.1 2.6"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <title>RUNNING — Runner</title>
+  <!-- Figurative runner: head, leaning torso, swinging arms and a stride.
+       Speed trails use the secondary brand colour. 24x24 grid, round caps. -->
+  <circle cx="15.8" cy="4.6" r="2.2" fill="#D9F36A" stroke="none"/>
+  <g stroke="#D9F36A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.4 8.4 11 12"/>
+    <path d="M11 12l4.4-2.2"/>
+    <path d="M11 12 6.6 13.6"/>
+    <path d="M11 12l4.6 4 2.8 2.6"/>
+    <path d="M11 12 7.4 16 4.8 18.6"/>
+  </g>
+  <g stroke="#A3B82F" stroke-width="2" stroke-linecap="round">
+    <path d="M2.8 6.4h4"/>
+    <path d="M2.2 9.4h2.8" opacity="0.6"/>
+  </g>
 </svg>

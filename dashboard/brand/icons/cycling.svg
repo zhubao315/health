@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" aria-label="CYCLING">
-  <title>CYCLING</title>
-  <!-- Two wheels and the frame between them. -->
-  <circle cx="5.6" cy="16.4" r="3.6" stroke="currentColor" stroke-width="2" />
-  <circle cx="18.4" cy="16.4" r="3.6" stroke="currentColor" stroke-width="2" />
-  <path d="M5.6 16.4 10.4 8.2h3.8l1.9 3.4M10.4 8.2l2.6 8.2h5.4M14.2 8.2h2.6"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <title>CYCLING — Bicycle</title>
+  <!-- Figurative bicycle: two equal wheels, a triangular frame, handlebar and
+       saddle. A drive node marks the crank. 24x24 grid, round caps. -->
+  <g stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.2" cy="16.4" r="3.6"/>
+    <circle cx="18.8" cy="16.4" r="3.6"/>
+    <path d="M5.2 16.4h6.6L9 10.4H5.2"/>
+    <path d="M9 10.4h6.6l3.2 6h-6.6"/>
+    <path d="M15.6 10.4 17 8.2h2.4"/>
+    <path d="M7.8 10.4h2.6"/>
+  </g>
+  <circle cx="11.8" cy="16.4" r="1.4" fill="#F59E0B" stroke="none"/>
 </svg>

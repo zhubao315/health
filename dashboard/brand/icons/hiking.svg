@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" role="img" aria-label="HIKING">
-  <title>HIKING</title>
-  <!-- Two peaks and the contour line they sit on. -->
-  <path d="M2.2 18.6 8.4 8.2l4.1 7 2.4-3.9 4.7 7.3"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M2.2 18.6h17.6"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55" />
-  <path d="M6.1 13.2c1.9-1.3 3.9-1.3 5.8 0"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+  <title>HIKING — Mountain</title>
+  <!-- Figurative mountain: a twin-peak silhouette with an ascending trail in
+       the secondary colour. 24x24 grid, round caps. -->
+  <path d="M2.6 19.4 8.8 7.8l3.6 6.2 2.2-3.8 6.8 9.2z" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.4 19.4 10.6 14l2.2 2.4" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
