@@ -146,7 +146,7 @@ jobs:
           grep -o 'v=[0-9a-f]*' dashboard/index.html | sort -u
 
       - name: Set up Node.js for the smoke test
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
