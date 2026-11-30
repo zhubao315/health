@@ -114,7 +114,7 @@ jobs:
           grep -q "brand-tokens.css?v=${V}" dashboard/index.html
 
       - name: Upload dashboard
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./dashboard
 
