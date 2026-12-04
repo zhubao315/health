@@ -62,7 +62,9 @@ def build(conn, write_metrics=True):
     series["sleep"] = {
         **series["sleep_total_min"],
         "regularity": metrics.sleep_regularity_series(bedtimes),
-        "target_gap": [metrics.sleep_target_gap(v, TARGET_SLEEP_MIN) for v in sleep_total],
+        "target_gap": [
+            metrics.sleep_target_gap(v, TARGET_SLEEP_MIN) for v in sleep_total
+        ],
     }
     # 深睡比例（目标 13–23% 的观察口径，不作为医学建议）
     deep_pct = [
@@ -135,6 +137,7 @@ def insights(rows, dates, series):
         if not bucket:
             out["weekly"].append({"week": label, "days": 0})
             continue
+
         def wk_mean(key):
             vals = [r.get(key) for r in bucket if r.get(key) is not None]
             return round(statistics.fmean(vals), 1) if vals else None
@@ -181,8 +184,14 @@ def insights(rows, dates, series):
 def write_metrics_json(rows, dates, series, conn, path="analysis/metrics.json"):
     """持久化分析指标（任务 7：计算并保存）——含滞后相关与完整率。"""
     payload = {
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-        "dates": {"first": dates[0] if dates else None, "last": dates[-1] if dates else None, "n": len(dates)},
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"
+        ),
+        "dates": {
+            "first": dates[0] if dates else None,
+            "last": dates[-1] if dates else None,
+            "n": len(dates),
+        },
         "definitions": METRIC_DEFINITIONS,
         "series_summaries": {},
         "correlations": correlations_from_daily(rows),
@@ -194,7 +203,9 @@ def write_metrics_json(rows, dates, series, conn, path="analysis/metrics.json"):
             "avg_28d": s["mean_28d"][-1] if s.get("mean_28d") else None,
         }
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    Path(path).write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    )
     return payload
 
 

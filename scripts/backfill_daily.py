@@ -77,11 +77,20 @@ def main():
 
     hrv_rows, rhr_rows, load_rows = [], [], []
     for first, last in chunks(start, end):
-        url = DETAIL_URL + "?" + urllib.parse.urlencode(
-            {"startDay": first.strftime("%Y%m%d"), "endDay": last.strftime("%Y%m%d")}
+        url = (
+            DETAIL_URL
+            + "?"
+            + urllib.parse.urlencode(
+                {
+                    "startDay": first.strftime("%Y%m%d"),
+                    "endDay": last.strftime("%Y%m%d"),
+                }
+            )
         )
         body = json.load(
-            urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
+            urllib.request.urlopen(
+                urllib.request.Request(url, headers=headers), timeout=60
+            )
         )
         if body.get("result") != "0000":
             raise SystemExit(f"analyse error: {body.get('message')}")

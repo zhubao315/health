@@ -146,14 +146,16 @@ def pearson(xs, ys, min_pairs=8):
         else:
             z = math.log((1 + r) / (1 - r)) / 2
             se = 1 / (n - 3) ** 0.5
-            lo = (math.exp(2 * (z - 1.96 * se)) - 1) / (math.exp(2 * (z - 1.96 * se)) + 1)
-            hi = (math.exp(2 * (z + 1.96 * se)) - 1) / (math.exp(2 * (z + 1.96 * se)) + 1)
+            lo = (math.exp(2 * (z - 1.96 * se)) - 1) / (
+                math.exp(2 * (z - 1.96 * se)) + 1
+            )
+            hi = (math.exp(2 * (z + 1.96 * se)) - 1) / (
+                math.exp(2 * (z + 1.96 * se)) + 1
+            )
     return r, n, lo, hi
 
 
-def align_lag(
-    dates, x_values, y_values, lag=0
-):
+def align_lag(dates, x_values, y_values, lag=0):
     """Pair (x on day i, y on day i + lag) keeping both dates' alignment.
 
     x/y 都是按自然日或醒来日索引；调用方须保证两个序列对齐同一日期轴。

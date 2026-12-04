@@ -27,10 +27,14 @@ def _credential(name, argv_index, warning):
 
 
 ACCOUNT = _credential(
-    "YUNMAI_ACCOUNT", 1, "passing the account on the command line is deprecated; use YUNMAI_ACCOUNT"
+    "YUNMAI_ACCOUNT",
+    1,
+    "passing the account on the command line is deprecated; use YUNMAI_ACCOUNT",
 )
 PASSWORD = _credential(
-    "YUNMAI_PASSWORD", 2, "passing the password on the command line is insecure; use YUNMAI_PASSWORD"
+    "YUNMAI_PASSWORD",
+    2,
+    "passing the password on the command line is insecure; use YUNMAI_PASSWORD",
 )
 SECRET = os.environ.get("YUNMAI_APP_SECRET")
 if not SECRET:

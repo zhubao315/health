@@ -15,8 +15,8 @@ Fields a device never recorded stay null end-to-end. Distance is never added
 across sports; duration and elevation are additive but only over the records
 that actually carry the field (coverage is reported next to every total).
 """
+
 import argparse
-import csv
 import datetime
 import json
 import os
@@ -31,19 +31,25 @@ SPORTS = {
         "repo": "zhubao315/running",
         "branch": "master",
         "sport_type": "run",
-        "local": os.path.join(os.path.dirname(HERE), "running", "src", "static", "activities.json"),
+        "local": os.path.join(
+            os.path.dirname(HERE), "running", "src", "static", "activities.json"
+        ),
     },
     "cycling": {
         "repo": "zhubao315/cycling",
         "branch": "main",
         "sport_type": "ride",
-        "local": os.path.join(os.path.dirname(HERE), "cycling", "src", "static", "activities.json"),
+        "local": os.path.join(
+            os.path.dirname(HERE), "cycling", "src", "static", "activities.json"
+        ),
     },
     "hiking": {
         "repo": "zhubao315/hiking",
         "branch": "main",
         "sport_type": "hike",
-        "local": os.path.join(os.path.dirname(HERE), "hiking", "src", "static", "activities.json"),
+        "local": os.path.join(
+            os.path.dirname(HERE), "hiking", "src", "static", "activities.json"
+        ),
     },
 }
 
@@ -98,7 +104,9 @@ def round_bucket(b):
         "count": b["count"],
         "distance_km": round(b["distance_km"], 2),
         "duration_h": round(b["duration_h"], 2),
-        "elevation_gain_m": round(b["elevation_gain_m"]) if b["elevation_records"] else None,
+        "elevation_gain_m": round(b["elevation_gain_m"])
+        if b["elevation_records"]
+        else None,
         "elevation_records": b["elevation_records"],
         "hr_records": b["hr_records"],
     }
@@ -106,7 +114,11 @@ def round_bucket(b):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--remote", action="store_true", help="fetch from GitHub instead of sibling clones")
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="fetch from GitHub instead of sibling clones",
+    )
     args = parser.parse_args()
 
     years = {}
@@ -181,12 +193,12 @@ def main():
             }
         )
 
-    recent_months = [
-        {"month": key, **months[key]} for key in sorted(months)[-24:]
-    ]
+    recent_months = [{"month": key, **months[key]} for key in sorted(months)[-24:]]
 
     payload = {
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"
+        ),
         "layer_version": 1,
         "schema": [
             "activity_id",

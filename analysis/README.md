@@ -37,6 +37,7 @@
 
 ```python
 import sqlite3, pandas as pd
+
 con = sqlite3.connect("data/health.db")
 df = pd.read_sql("SELECT * FROM daily ORDER BY date", con, parse_dates=["date"])
 df["sleep_h"] = df.sleep_total_min / 60
@@ -54,6 +55,7 @@ print(df[["sleep_h", "hrv_next"]].corr())
 
 ```python
 import pandas as pd
+
 stress = pd.read_csv("data/stress_series.csv.gz", compression="gzip")
 hrv = pd.read_csv("data/hrv_series.csv.gz", compression="gzip")
 

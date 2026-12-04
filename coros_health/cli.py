@@ -86,7 +86,9 @@ def main():
             fetched.add(table)
         except Exception as exc:
             fetch_errors[table] = str(exc)[:200]
-            print(f"[sync] warn: {table} fetch failed; keeping existing rows", flush=True)
+            print(
+                f"[sync] warn: {table} fetch failed; keeping existing rows", flush=True
+            )
 
     if not args.build_only and not args.skip_daily_health:
         _fetch("daily_health", lambda: fetch.fetch_daily_health(token, start, end))

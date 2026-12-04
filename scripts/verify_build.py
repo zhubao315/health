@@ -35,10 +35,17 @@ def main():
         check(needle not in blob, f"data.json 不含 {needle!r}")
 
     conn.row_factory = sqlite3.Row
-    days = conn.execute("SELECT COUNT(*) n, COUNT(DISTINCT date) d FROM snapshots").fetchone()
-    check(days["n"] == days["d"], f"snapshots 每日一行（{days['n']} 行 / {days['d']} 个日期）")
+    days = conn.execute(
+        "SELECT COUNT(*) n, COUNT(DISTINCT date) d FROM snapshots"
+    ).fetchone()
+    check(
+        days["n"] == days["d"],
+        f"snapshots 每日一行（{days['n']} 行 / {days['d']} 个日期）",
+    )
 
-    devices = conn.execute("SELECT devices_json FROM snapshots ORDER BY date DESC LIMIT 1").fetchone()
+    devices = conn.execute(
+        "SELECT devices_json FROM snapshots ORDER BY date DESC LIMIT 1"
+    ).fetchone()
     ok_shape = True
     if devices and devices["devices_json"]:
         try:
@@ -52,7 +59,10 @@ def main():
 
     rows = [dict(r) for r in conn.execute("SELECT * FROM daily ORDER BY date")]
     payload = json.loads(blob)
-    check(len(payload["daily"]) == len(rows), f"data.json 行数与 daily 视图一致（{len(payload['daily'])}）")
+    check(
+        len(payload["daily"]) == len(rows),
+        f"data.json 行数与 daily 视图一致（{len(payload['daily'])}）",
+    )
 
     stage_bad = 0
     for row in payload["daily"]:
@@ -70,8 +80,14 @@ def main():
     check(missing_zero == 0, "睡眠时长不存在伪零（0 且无睡眠分）")
 
     q = json.loads(QUALITY.read_text())
-    check(q.get("latest_data_date") == rows[-1]["date"], "data_quality 最新日期与库一致")
-    dup = {t: info["duplicate_keys"] for t, info in q["tables"].items() if info["duplicate_keys"]}
+    check(
+        q.get("latest_data_date") == rows[-1]["date"], "data_quality 最新日期与库一致"
+    )
+    dup = {
+        t: info["duplicate_keys"]
+        for t, info in q["tables"].items()
+        if info["duplicate_keys"]
+    }
     check(not dup, f"无重复主键（{dup or '0'}）")
     check(
         q.get("sync_status") in ("ok", "warn"),

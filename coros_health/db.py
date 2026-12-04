@@ -70,8 +70,18 @@ TABLES = {
     ],
     "load": ["date", "load_comment", "load_short", "load_long", "load_ratio"],
     "body": [
-        "date", "measured_at", "weight_kg", "body_fat_pct", "bmi", "muscle_pct",
-        "water_pct", "bone_kg", "protein_pct", "visceral_fat", "bmr", "body_age",
+        "date",
+        "measured_at",
+        "weight_kg",
+        "body_fat_pct",
+        "bmi",
+        "muscle_pct",
+        "water_pct",
+        "bone_kg",
+        "protein_pct",
+        "visceral_fat",
+        "bmr",
+        "body_age",
     ],
     "activities": [
         "label_id",
@@ -388,7 +398,10 @@ def incremental_start(conn, floor, lookback_days=7):
         return max(floor, min(marks) - datetime.timedelta(days=1))
     last = get_meta(conn, "last_sync")
     if last:
-        return max(floor, datetime.date.fromisoformat(last) - datetime.timedelta(days=lookback_days))
+        return max(
+            floor,
+            datetime.date.fromisoformat(last) - datetime.timedelta(days=lookback_days),
+        )
     return floor
 
 
@@ -445,10 +458,6 @@ def export_series(path, rows, columns):
             writer.writerow({c: row.get(c) for c in columns})
 
 
-# --------------------------------------------------------------------------
-# Derived metrics (shared definition file: see README 数据字典)
-# --------------------------------------------------------------------------
-
 STAGE_SOURCES = {
     # payload rows merge sleep-table percentages with daily_health minutes.
     # stage minutes: prefer real minutes (daily_health), else percent × total
@@ -485,11 +494,6 @@ def sleep_stage_metrics(row):
     known = sum(1 for v in stages.values() if v is not None)
     stages["stage_completeness"] = known / len(stages)
     return stages
-
-
-# --------------------------------------------------------------------------
-# Correlations
-# --------------------------------------------------------------------------
 
 
 def _mean(values):
@@ -543,7 +547,8 @@ def _pairs(rows, x_key, y_key, by_date, delta_days):
     xs, ys = [], []
     for row in rows:
         target = (
-            datetime.date.fromisoformat(row["date"]) + datetime.timedelta(days=delta_days)
+            datetime.date.fromisoformat(row["date"])
+            + datetime.timedelta(days=delta_days)
         ).isoformat()
         other = by_date.get(target)
         if not other:
@@ -612,11 +617,6 @@ def correlations(rows):
     return stats_rigor.enrich(results)
 
 
-# --------------------------------------------------------------------------
-# Dashboard payload
-# --------------------------------------------------------------------------
-
-
 def dashboard_payload(conn, write_metrics=False):
     """Full dashboard payload.
 
@@ -633,7 +633,16 @@ def dashboard_payload(conn, write_metrics=False):
     rows = [decorate_row(row) for row in rows]
 
     coverage = {}
-    for table in ["daily_health", "sleep", "hrv", "avg_hr", "rhr", "stress_daily", "load", "activities"]:
+    for table in [
+        "daily_health",
+        "sleep",
+        "hrv",
+        "avg_hr",
+        "rhr",
+        "stress_daily",
+        "load",
+        "activities",
+    ]:
         r = conn.execute(
             f"SELECT COUNT(*) n, MIN(date) a, MAX(date) b FROM {table}"
         ).fetchone()
@@ -667,10 +676,7 @@ def dashboard_payload(conn, write_metrics=False):
                 break
         latest[key] = {"value": value, "date": date}
 
-    body_rows = [
-        dict(r)
-        for r in conn.execute("SELECT * FROM body ORDER BY date")
-    ]
+    body_rows = [dict(r) for r in conn.execute("SELECT * FROM body ORDER BY date")]
 
     for key in ("weight_kg", "body_fat_pct", "bmi", "muscle_pct", "visceral_fat"):
         value = date = None
@@ -680,9 +686,7 @@ def dashboard_payload(conn, write_metrics=False):
                 break
         latest[key] = {"value": value, "date": date}
 
-    snap = conn.execute(
-        "SELECT * FROM snapshots ORDER BY date DESC LIMIT 1"
-    ).fetchone()
+    snap = conn.execute("SELECT * FROM snapshots ORDER BY date DESC LIMIT 1").fetchone()
     snapshot = {}
     if snap:
         snapshot = {

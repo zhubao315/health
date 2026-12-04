@@ -83,7 +83,9 @@ class TestUpsertIdempotency(DbFixture):
         conn = db.connect(self.path)
         db.upsert(conn, "daily_health", [{"date": "2026-01-01", "steps": None}])
         row = dict(
-            conn.execute("SELECT * FROM daily_health WHERE date='2026-01-01'").fetchone()
+            conn.execute(
+                "SELECT * FROM daily_health WHERE date='2026-01-01'"
+            ).fetchone()
         )
         self.assertIsNone(row["steps"])
         self.assertNotIn(row["steps"], (0,))
@@ -106,7 +108,9 @@ class TestUpsertNeverDowngrades(DbFixture):
             [{"date": "2026-01-01", "steps": 8200, "sleep_deep_min": None}],
         )
         row = dict(
-            conn.execute("SELECT * FROM daily_health WHERE date='2026-01-01'").fetchone()
+            conn.execute(
+                "SELECT * FROM daily_health WHERE date='2026-01-01'"
+            ).fetchone()
         )
         self.assertEqual(row["steps"], 8200)  # new value wins
         self.assertEqual(row["sleep_deep_min"], 95)  # NULL did not overwrite
@@ -130,21 +134,33 @@ class TestUpsertNeverDowngrades(DbFixture):
     def test_new_row_with_nulls_still_inserts(self):
         conn = db.connect(self.path)
         db.upsert(conn, "sleep", [{"date": "2026-01-02", "sleep_score": None}])
-        self.assertEqual(
-            conn.execute("SELECT COUNT(*) FROM sleep").fetchone()[0], 1
-        )
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM sleep").fetchone()[0], 1)
 
     def test_activities_keeps_old_field_when_new_is_null(self):
         conn = db.connect(self.path)
         db.upsert(
             conn,
             "activities",
-            [{"label_id": "L1", "date": "2026-01-01", "sport": "跑步", "distance_km": 10.5}],
+            [
+                {
+                    "label_id": "L1",
+                    "date": "2026-01-01",
+                    "sport": "跑步",
+                    "distance_km": 10.5,
+                }
+            ],
         )
         db.upsert(
             conn,
             "activities",
-            [{"label_id": "L1", "date": "2026-01-01", "sport": None, "distance_km": 10.6}],
+            [
+                {
+                    "label_id": "L1",
+                    "date": "2026-01-01",
+                    "sport": None,
+                    "distance_km": 10.6,
+                }
+            ],
         )
         row = conn.execute("SELECT * FROM activities WHERE label_id='L1'").fetchone()
         self.assertEqual(row["sport"], "跑步")
@@ -193,9 +209,7 @@ class TestSnapshotMigration(DbFixture):
             "CREATE TABLE snapshots (fetched_at TEXT PRIMARY KEY, fitness_json TEXT,"
             " recovery_json TEXT, devices_json TEXT)"
         )
-        raw.executemany(
-            "INSERT INTO snapshots VALUES (?,?,?,?)", rows
-        )
+        raw.executemany("INSERT INTO snapshots VALUES (?,?,?,?)", rows)
         raw.commit()
         raw.close()
 
@@ -246,7 +260,12 @@ class TestSnapshotMigration(DbFixture):
         # add_snapshot keeps one row per day afterwards
         db.add_snapshot(
             conn,
-            {"fetched_at": "2026-10-26T08:00:00", "fitness": {}, "recovery": {}, "devices": []},
+            {
+                "fetched_at": "2026-10-26T08:00:00",
+                "fitness": {},
+                "recovery": {},
+                "devices": [],
+            },
         )
         self.assertEqual(
             conn.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0], 2
@@ -256,7 +275,12 @@ class TestSnapshotMigration(DbFixture):
         conn = db.connect(self.path)
         db.add_snapshot(
             conn,
-            {"fetched_at": "2026-10-26T08:00:00", "fitness": {}, "recovery": {}, "devices": [{"name": "PACE 3", "model": "M"}]},
+            {
+                "fetched_at": "2026-10-26T08:00:00",
+                "fitness": {},
+                "recovery": {},
+                "devices": [{"name": "PACE 3", "model": "M"}],
+            },
         )
         devices = json.loads(
             conn.execute("SELECT devices_json FROM snapshots").fetchone()[0]
@@ -270,7 +294,14 @@ class TestSleepStageDerivation(DbFixture):
         db.upsert(
             conn,
             "sleep",
-            [{"date": "2026-01-01", "sleep_score": 80, "main_min": 460, "deep_pct": 20}],
+            [
+                {
+                    "date": "2026-01-01",
+                    "sleep_score": 80,
+                    "main_min": 460,
+                    "deep_pct": 20,
+                }
+            ],
         )
         _seed_person(
             conn,
@@ -293,7 +324,9 @@ class TestSleepStageDerivation(DbFixture):
 
     def test_percent_fallback_multiplies_total(self):
         conn = db.connect(self.path)
-        db.upsert(conn, "sleep", [{"date": "2026-01-01", "sleep_score": 80, "deep_pct": 20}])
+        db.upsert(
+            conn, "sleep", [{"date": "2026-01-01", "sleep_score": 80, "deep_pct": 20}]
+        )
         # no daily_health minute columns at all
         db.upsert(conn, "daily_health", [{"date": "2026-01-01", "steps": 8000}])
         row = dict(
@@ -419,8 +452,18 @@ class TestRecentActivities(DbFixture):
             conn,
             "activities",
             [
-                {"label_id": "NEW", "date": "2026-09-30", "sport": "NEW", "distance_km": 10.0},
-                {"label_id": "OLD", "date": "2025-09-30", "sport": "OLD", "distance_km": 10.0},
+                {
+                    "label_id": "NEW",
+                    "date": "2026-09-30",
+                    "sport": "NEW",
+                    "distance_km": 10.0,
+                },
+                {
+                    "label_id": "OLD",
+                    "date": "2025-09-30",
+                    "sport": "OLD",
+                    "distance_km": 10.0,
+                },
             ],
         )
         acts = db.recent_activities(conn, 90)
@@ -454,7 +497,9 @@ class TestProfile(DbFixture):
 
 class TestPearsonWithCI(unittest.TestCase):
     def test_perfect_positive_ci_degenerates(self):
-        r, n, lo, hi = db.pearson_with_ci(list(range(1, 9)), [2 * x for x in range(1, 9)])
+        r, n, lo, hi = db.pearson_with_ci(
+            list(range(1, 9)), [2 * x for x in range(1, 9)]
+        )
         self.assertAlmostEqual(r, 1.0)
         self.assertEqual(n, 8)
         self.assertAlmostEqual(lo, 1.0)
@@ -502,9 +547,7 @@ class TestCorrelationsAlignedByDate(DbFixture):
             ("2026-01-02", 60, 500),
             ("2026-01-03", 90, None),  # third night missing sleep
         ]:
-            db.upsert(
-                conn, "daily_health", [{"date": d, "stress_avg": stress}]
-            )
+            db.upsert(conn, "daily_health", [{"date": d, "stress_avg": stress}])
             db.upsert(
                 conn,
                 "sleep",
@@ -512,7 +555,9 @@ class TestCorrelationsAlignedByDate(DbFixture):
             )
         payload = db.dashboard_payload(conn)
         spec = [
-            c for c in payload["correlations"] if "压力" in c["label"] and "睡眠" in c["label"]
+            c
+            for c in payload["correlations"]
+            if "压力" in c["label"] and "睡眠" in c["label"]
         ][0]
         # (30→500) survives; (60→None) is dropped by the pair filter, so only
         # 1 *usable* pair remains — n must report usable pairs, never padded.

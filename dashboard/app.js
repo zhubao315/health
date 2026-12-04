@@ -2492,7 +2492,7 @@ const renderHeatmap = () => {
             const hasData = v !== null && v !== undefined;
             return `<button type="button" class="hcell${hasData ? '' : ' nodata'}${r.date === selectedDate() ? ' sel' : ''}"
               data-date="${r.date}" style="--v:${ratio}"
-              aria-label="${r.date} ${m.label} ${hasData ? m.fmt(v) : '无数据'}"
+              aria-label="${Number(r.date.slice(8))} 日，${r.date} ${m.label} ${hasData ? m.fmt(v) : '无数据'}"
               title="${r.date} · ${hasData ? m.fmt(v) : '无数据'}">${Number(r.date.slice(8))}</button>`;
           })
           .join('');
@@ -3099,12 +3099,6 @@ const initSectionSpy = () => {
   );
   update();
 };
-
-// ------------------------------------------------------- fault isolation ----
-// A failed module may degrade, never domino: every assembly step below runs
-// through guard(), which keeps the remaining steps alive. One real-world
-// incident — "初始化失败：not a function" — was one throw in the middle of
-// init() turning the whole cockpit into a single error card.
 
 const degradedModules = [];
 

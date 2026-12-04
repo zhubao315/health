@@ -40,12 +40,12 @@ class TestFindGaps(QualityFixture):
 
     def test_single_row_no_gaps(self):
         conn = _conn_with_days(self.path, ["2026-01-01"])
-        self.assertEqual(quality.find_gaps(quality._date_list(conn, "daily_health")), [])
+        self.assertEqual(
+            quality.find_gaps(quality._date_list(conn, "daily_health")), []
+        )
 
     def test_unsorted_input_still_sorted(self):
-        gaps = quality.find_gaps(
-            ["2026-01-12", "2026-01-01", "2026-01-02"]
-        )
+        gaps = quality.find_gaps(["2026-01-12", "2026-01-01", "2026-01-02"])
         self.assertEqual(gaps, [("2026-01-02", "2026-01-12", 9)])
 
 

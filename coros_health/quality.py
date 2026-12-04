@@ -14,7 +14,6 @@ Checks (all read-only, no data mutation):
 import datetime
 import json
 import statistics
-import sqlite3
 from pathlib import Path
 
 ValueType = int | float | None
@@ -48,7 +47,9 @@ METRIC_ROWS = [
 
 
 def _date_list(conn, table, column="date"):
-    return [r[0] for r in conn.execute(f"SELECT {column} FROM {table} ORDER BY {column}")]
+    return [
+        r[0] for r in conn.execute(f"SELECT {column} FROM {table} ORDER BY {column}")
+    ]
 
 
 def find_gaps(dates):
@@ -110,7 +111,9 @@ def audit(conn, today=None):
     days_since = (
         (today - datetime.date.fromisoformat(latest_date)).days if latest_date else None
     )
-    sync_status = "empty" if latest_date is None else ("stale" if days_since > 2 else "ok")
+    sync_status = (
+        "empty" if latest_date is None else ("stale" if days_since > 2 else "ok")
+    )
 
     meta = {r["key"]: r["value"] for r in conn.execute("SELECT * FROM meta")}
     last_run = meta.get("last_run")
@@ -151,17 +154,48 @@ def audit(conn, today=None):
         }
 
     gaps = {}
-    for table in ["daily_health", "sleep", "hrv", "avg_hr", "rhr", "stress_daily", "load"]:
+    for table in [
+        "daily_health",
+        "sleep",
+        "hrv",
+        "avg_hr",
+        "rhr",
+        "stress_daily",
+        "load",
+    ]:
         dates = _date_list(conn, table)
         found = find_gaps(dates)
         if found:
             gaps[table] = found[-3:]
 
     tables = {}
-    pk_column = {**{t: "date" for t in [
-        "daily_health", "sleep", "hrv", "avg_hr", "rhr", "stress_daily", "load", "body"
-    ]}, "activities": "label_id"}
-    for table in ["daily_health", "sleep", "hrv", "avg_hr", "rhr", "stress_daily", "load", "body", "activities"]:
+    pk_column = {
+        **{
+            t: "date"
+            for t in [
+                "daily_health",
+                "sleep",
+                "hrv",
+                "avg_hr",
+                "rhr",
+                "stress_daily",
+                "load",
+                "body",
+            ]
+        },
+        "activities": "label_id",
+    }
+    for table in [
+        "daily_health",
+        "sleep",
+        "hrv",
+        "avg_hr",
+        "rhr",
+        "stress_daily",
+        "load",
+        "body",
+        "activities",
+    ]:
         key = pk_column[table]
         r = conn.execute(
             f"SELECT COUNT(*) n, COUNT(DISTINCT {key}) d, MIN(date) a, MAX(date) b FROM {table}"
@@ -176,7 +210,9 @@ def audit(conn, today=None):
         }
 
     payload = {
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"
+        ),
         "today_utc8": today.isoformat(),
         "latest_data_date": latest_date,
         "days_since_latest": days_since,

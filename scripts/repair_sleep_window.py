@@ -79,7 +79,7 @@ def main():
         print("dry-run only; pass --execute to write back")
         return
     # 一行一条 UPDATE，幂等（修复后不再匹配坏格式）
-    for (start, end, date, _ws, _we) in fixes:
+    for start, end, date, _ws, _we in fixes:
         conn.execute(
             "UPDATE sleep SET window_start = ?, window_end = ? WHERE date = ?",
             (start, end, date),

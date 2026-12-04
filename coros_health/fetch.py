@@ -1,7 +1,6 @@
 """Fetch all COROS health data through MCP, with date-range chunking."""
 
 import datetime
-import json
 import time
 
 from . import parse
@@ -65,7 +64,10 @@ def _range_call(token, tool, start, end, chunk_days, parser, label):
     skips = 0
     while current <= end:
         stop = min(current + datetime.timedelta(days=chunk_days - 1), end)
-        args = {"startDate": current.strftime("%Y%m%d"), "endDate": stop.strftime("%Y%m%d")}
+        args = {
+            "startDate": current.strftime("%Y%m%d"),
+            "endDate": stop.strftime("%Y%m%d"),
+        }
         skipped, text = False, None
         while True:
             try:
@@ -77,7 +79,10 @@ def _range_call(token, tool, start, end, chunk_days, parser, label):
                 chunk_days = max(7, chunk_days // 3)
                 stop = min(current + datetime.timedelta(days=chunk_days - 1), end)
                 args["endDate"] = stop.strftime("%Y%m%d")
-                print(f"[fetch] {label}: shrinking window to {chunk_days} days", flush=True)
+                print(
+                    f"[fetch] {label}: shrinking window to {chunk_days} days",
+                    flush=True,
+                )
             except TransientError as exc:
                 skips += 1
                 print(
@@ -107,7 +112,14 @@ def _range_call(token, tool, start, end, chunk_days, parser, label):
 
 def fetch_daily_health(token, start, end):
     total = (end - start).days + 3
-    return _last_n_days(token, "queryDailyHealthData", total, parse.parse_daily_health, "daily health", extra=(500,))
+    return _last_n_days(
+        token,
+        "queryDailyHealthData",
+        total,
+        parse.parse_daily_health,
+        "daily health",
+        extra=(500,),
+    )
 
 
 def fetch_sleep(token, start, end):
@@ -152,7 +164,9 @@ def fetch_hrv(token, start, end):
         a, s = parse.parse_hrv(text)
         assessments.extend(a)
         series.extend(s)
-        print(f"[fetch] hrv {current}..{stop}: {len(a)} days, {len(s)} points", flush=True)
+        print(
+            f"[fetch] hrv {current}..{stop}: {len(a)} days, {len(s)} points", flush=True
+        )
         current = stop + datetime.timedelta(days=1)
         time.sleep(1.2)
     return assessments, series
@@ -177,7 +191,9 @@ def fetch_rhr(token, start, end):
 
 def fetch_stress_daily(token, start, end):
     total = max(1, (end - start).days + 1)
-    return _last_n_days(token, "queryStressLevel", total, parse.parse_stress_daily, "stress daily")
+    return _last_n_days(
+        token, "queryStressLevel", total, parse.parse_stress_daily, "stress daily"
+    )
 
 
 def fetch_stress_series(token, start, end):
@@ -194,7 +210,9 @@ def fetch_stress_series(token, start, end):
 
 def fetch_load(token, start, end):
     total = max(1, (end - start).days + 1)
-    return _last_n_days(token, "queryTrainingLoadAssessment", total, parse.parse_load, "load")
+    return _last_n_days(
+        token, "queryTrainingLoadAssessment", total, parse.parse_load, "load"
+    )
 
 
 def fetch_sports(token, start, end):

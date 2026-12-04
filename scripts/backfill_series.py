@@ -29,7 +29,9 @@ def merge(path, rows, columns):
                 existing[row["ts"]] = row
     for row in rows:
         existing[str(row["ts"])] = {c: row.get(c) for c in columns}
-    db.export_series(path, sorted(existing.values(), key=lambda r: int(r["ts"])), columns)
+    db.export_series(
+        path, sorted(existing.values(), key=lambda r: int(r["ts"])), columns
+    )
     return len(existing)
 
 

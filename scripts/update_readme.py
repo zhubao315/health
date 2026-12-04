@@ -37,7 +37,9 @@ def main():
             latest = row[2]
     lines.append(END)
     lines.append("")
-    lines.append(f"> 最新数据：**{latest or '—'}** · 每日自动同步；实际完成时间随 GitHub 调度漂移，以页面数据徽章为准。")
+    lines.append(
+        f"> 最新数据：**{latest or '—'}** · 每日自动同步；实际完成时间随 GitHub 调度漂移，以页面数据徽章为准。"
+    )
 
     path = Path("README.md")
     content = path.read_text()
