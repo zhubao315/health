@@ -2883,6 +2883,49 @@ const renderQuality = () => {
     <thead><tr><th>指标</th><th>缺失（全部）</th><th>缺失（30 天）</th><th>缺失（90 天）</th><th>0 值天数</th><th>异常日累计</th><th>有效天数</th></tr></thead>
     <tbody>${rows}</tbody>
     <caption>异常日=滚动 MAD 稳健 z 分数超出 ±3.5 的日期（阈值仅提示节律偏离，需要人工核对生理意义）。</caption>`;
+
+  renderIntegrity(q.integrity);
+};
+
+// §六 完整性核查摘要：未佩戴 / 传感器越界 / 时区错位 / 环比突变。
+// 每项都是「线索列表」而非结论——原值保留，人工核对。
+const renderIntegrity = (integ) => {
+  const host = document.getElementById('integrity-list');
+  if (!host) return;
+  if (!integ) {
+    host.innerHTML = '<li>data_quality.json 无完整性块（旧版本构建）。</li>';
+    return;
+  }
+  const items = [];
+  const nw = integ.not_worn || {};
+  items.push(
+    `<li>疑似未佩戴/整日断档：<b>${nw.count ?? 0}</b> 天` +
+      ((nw.recent || []).length ? `（最近：${nw.recent.join('、')}）` : '') +
+    `</li>`
+  );
+  const so = integ.sensor_outliers || {};
+  const soKeys = Object.keys(so);
+  const soTotal = soKeys.reduce((s, k) => s + (so[k].count || 0), 0);
+  const soDetail = soKeys
+    .map((k) => `${k}×${so[k].count}`)
+    .join('，');
+  items.push(
+    `<li>传感器越界（生理不可能值）：<b>${soTotal}</b> 条${soDetail ? `（${soDetail}）` : ''}——原值保留，请人工核对</li>`
+  );
+  const ds = integ.daytime_sleep_starts || {};
+  items.push(
+    `<li>疑似时区/日期错位（睡眠窗口起点在白天）：<b>${ds.count ?? 0}</b> 条` +
+      ((ds.recent || []).length ? `（最近：${ds.recent.map((h) => h.date).join('、')}）` : '') +
+    `</li>`
+  );
+  const jc = integ.jump_changes || {};
+  const jcKeys = Object.keys(jc);
+  items.push(
+    `<li>环比突变（差分 MAD×5 且超生理下限）：<b>${jcKeys.length}</b> 项指标` +
+      (jcKeys.length ? `（${jcKeys.map((k) => `${k}×${jc[k].count}`).join('，')}）` : '') +
+    `</li>`
+  );
+  host.innerHTML = items.join('');
 };
 
 // ---------------------------------------------------------- daily table
