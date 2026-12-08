@@ -2848,6 +2848,58 @@ const DAILY_COLS = [
   ['load_short', '短负荷'], ['load_long', '长负荷'], ['load_ratio', '负荷比'],
 ];
 
+// 手机专用表格模式（§四）：行卡优先保留关键指标，其余字段折叠进「详情」。
+// 这不是把桌面表缩小——是另一套呈现：拇指可达的展开钮、dl/dt/dd 语义、
+// aria-expanded 状态，屏幕阅读器与键盘都能完整到达每一个字段。
+const DAILY_CARDS_MEDIA =
+  typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(max-width: 767px)')
+    : null;
+
+const dailyCardHtml = (r, dev, hrvSd) => {
+  const d = dev(r);
+  const sd = hrvSd(r);
+  const z = sd != null && d != null ? d / sd : null;
+  const fmtHm = (min) =>
+    min == null ? '缺失' : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m`;
+  const ratio = r.load_ratio;
+  const ratioCls = ratio == null ? '' : ratio > 1.2 ? ' cell-warn' : ratio < 0.8 ? ' cell-dim' : '';
+  const hrvCls = z == null ? '' : z <= -1.5 ? ' cell-warn' : z >= 1.5 ? ' cell-good' : '';
+  return `<article class="daily-card" role="listitem">
+    <div class="daily-card-head">
+      <b class="daily-card-date">${r.date}</b>
+      <button type="button" class="tool daily-card-toggle" aria-expanded="false" data-date="${r.date}">详情</button>
+    </div>
+    <dl class="daily-card-main">
+      <div><dt>睡眠</dt><dd>${fmtHm(r.sleep_total_min)}</dd></div>
+      <div class="${hrvCls}"><dt>HRV</dt><dd>${r.hrv_avg ?? '缺失'}${d == null ? '' : `<span class="muted"> ${d > 0 ? '+' : ''}${num(d, 1)}</span>`}</dd></div>
+      <div><dt>静息</dt><dd>${r.rhr ?? '缺失'}</dd></div>
+      <div><dt>压力</dt><dd>${r.stress_avg ?? '缺失'}</dd></div>
+      <div><dt>步数</dt><dd>${r.steps ?? '缺失'}</dd></div>
+      <div class="${ratioCls}"><dt>负荷比</dt><dd>${ratio ?? '—'}</dd></div>
+    </dl>
+    <dl class="daily-card-extra" id="daily-extra-${r.date}" hidden>
+      <div><dt>睡眠分</dt><dd>${r.sleep_score ?? '缺失'}</dd></div>
+      <div><dt>深睡</dt><dd>${r.deep ?? '缺'}</dd></div>
+      <div><dt>浅睡</dt><dd>${r.light ?? '缺'}</dd></div>
+      <div><dt>REM</dt><dd>${r.rem ?? '缺'}</dd></div>
+      <div><dt>清醒</dt><dd>${r.awake ?? '缺'}</dd></div>
+      <div><dt>HRV 基线</dt><dd>${r.hrv_baseline ?? '—'}</dd></div>
+      <div><dt>短负荷</dt><dd>${r.load_short ?? '—'}</dd></div>
+      <div><dt>长负荷</dt><dd>${r.load_long ?? '—'}</dd></div>
+    </dl>
+  </article>`;
+};
+
+const renderDailyCards = (rows, dev, hrvSd) => {
+  const host = document.getElementById('daily-cards');
+  if (!host) return;
+  host.hidden = false;
+  host.innerHTML = rows.map((r) => dailyCardHtml(r, dev, hrvSd)).join('');
+  document.getElementById('daily-table').innerHTML = '';
+  document.getElementById('daily-table').closest('.table-wrap')?.classList.add('cards-mode');
+};
+
 const renderDailyTable = () => {
   const limit = state.dailyExpanded ? state.rangeRows.length : state.dailyLimit;
   const rows = state.rangeRows.slice(0, limit);
@@ -2865,6 +2917,36 @@ const renderDailyTable = () => {
     const sd = (band.upper[i] - band.lower[i]) / 2;
     return sd > 0 ? sd : null;
   };
+
+  // Phones get the row-card mode; anything wider keeps the full table.
+  if (DAILY_CARDS_MEDIA && DAILY_CARDS_MEDIA.matches) {
+    const hint = document.getElementById('scroll-hint');
+    if (hint) hint.hidden = true; // no sideways table → no swipe hint
+    renderDailyCards(rows, dev, hrvSd);
+    const wrap = document.getElementById('daily-table-wrap');
+    let btn = document.getElementById('daily-more');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'daily-more';
+      btn.className = 'tool load-more';
+      wrap.after(btn);
+    }
+    if (more > 0 && !state.dailyExpanded) {
+      btn.hidden = false;
+      btn.textContent = `再显示 ${Math.min(200, more)} 行（还有 ${more}）`;
+      btn.onclick = () => {
+        state.dailyLimit += 200;
+        renderDailyTable();
+      };
+    } else {
+      btn.hidden = true;
+    }
+    return;
+  }
+  document.getElementById('daily-cards')?.classList.remove('cards-mode');
+  document.getElementById('daily-cards') && (document.getElementById('daily-cards').hidden = true);
+  document.getElementById('daily-table').closest('.table-wrap')?.classList.remove('cards-mode');
 
   document.getElementById('daily-table').innerHTML = `
     <thead><tr>${DAILY_COLS.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead>
@@ -3533,6 +3615,24 @@ const init = async () => {
       },
     },
     {
+      label: '每日卡片详情展开',
+      anchor: '#daily-table-wrap',
+      run: () => {
+        const host = document.getElementById('daily-cards');
+        if (!host) return;
+        host.addEventListener('click', (e) => {
+          const btn = e.target.closest('.daily-card-toggle');
+          if (!btn) return;
+          const extra = document.getElementById(`daily-extra-${btn.dataset.date}`);
+          if (!extra) return;
+          const show = extra.hidden;
+          extra.hidden = !show;
+          btn.setAttribute('aria-expanded', String(show));
+          btn.textContent = show ? '收起' : '详情';
+        });
+      },
+    },
+    {
       label: '动效偏好联动',
       anchor: '#main',
       run: () => {
@@ -3543,6 +3643,8 @@ const init = async () => {
             renderCharts();
           }
         );
+        // crossing the phone breakpoint swaps the daily table for row cards
+        onMediaChange(DAILY_CARDS_MEDIA, () => renderDailyTable());
       },
     },
   ];

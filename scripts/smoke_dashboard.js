@@ -413,6 +413,56 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
 
   await page.screenshot({ path: process.env.SMOKE_SHOT || '/tmp/dashboard_smoke.png' });
 
+  // --- phone pass (§四): row-card table mode, touch targets, no overflow ---
+  const phoneCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const phoneProblems = [];
+  const phone = await phoneCtx.newPage();
+  phone.on('pageerror', (e) => phoneProblems.push(`phone pageerror: ${e.message}`));
+  phone.on('console', (m) => m.type() === 'error' && phoneProblems.push(`phone console.error: ${m.text()}`));
+  await phone.goto(url, { waitUntil: 'domcontentloaded' });
+  await phone.waitForSelector('.daily-card', { timeout: 20000 });
+  const phoneState = await phone.evaluate(() => ({
+    cards: document.querySelectorAll('.daily-card').length,
+    tableCells: document.querySelectorAll('#daily-table td').length,
+    toggle: (() => { const b = document.querySelector('.daily-card-toggle'); const r = b?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; })(),
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(phoneState.cards >= 10, `phone shows row cards, got ${phoneState.cards}`);
+  expect(phoneState.tableCells === 0, 'phone hides the wide table in card mode');
+  expect(
+    phoneState.toggle && phoneState.toggle[0] >= 44 && phoneState.toggle[1] >= 44,
+    `card toggle is a 44px touch target, got ${JSON.stringify(phoneState.toggle)}`
+  );
+  expect(phoneState.overflow <= 1, `phone has no horizontal overflow, got ${phoneState.overflow}px`);
+  // tap the toggle → details expand, aria state follows
+  await phone.locator('.daily-card-toggle').first().tap();
+  await phone.waitForTimeout(200);
+  const expanded = await phone.evaluate(() => {
+    const btn = document.querySelector('.daily-card-toggle');
+    const extra = document.getElementById(`daily-extra-${btn.dataset.date}`);
+    return extra ? { aria: btn.getAttribute('aria-expanded'), visible: !extra.hidden } : null;
+  });
+  expect(expanded && expanded.aria === 'true' && expanded.visible, 'card details expand with aria-expanded');
+  // tapping a chart shows the DOM tooltip (touch users get the same card)
+  const canvas = phone.locator('canvas').first();
+  await canvas.scrollIntoViewIfNeeded();
+  await phone.waitForTimeout(400);
+  const cbox = await canvas.boundingBox();
+  await phone.touchscreen.tap(cbox.x + cbox.width * 0.5, cbox.y + cbox.height * 0.4);
+  await phone.waitForTimeout(600);
+  const tipOp = await phone.evaluate(() => {
+    const t = document.getElementById('chart-tip');
+    return t ? Number(getComputedStyle(t).opacity) : -1;
+  });
+  expect(tipOp === 1, `chart tooltip appears on tap (opacity ${tipOp})`);
+  expect(phoneProblems.length === 0, `phone pass raised errors: ${phoneProblems.join(' | ')}`);
+  console.log('phone pass:', JSON.stringify(phoneState));
+  await phoneCtx.close();
+
   if (problems.length) {
     console.log('FAIL:\n' + problems.map((p) => `  - ${p}`).join('\n'));
     process.exitCode = 1;

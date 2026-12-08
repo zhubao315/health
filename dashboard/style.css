@@ -3021,3 +3021,80 @@ p{text-wrap:pretty;}
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------- daily row-card mode (phones, §四) */
+.daily-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+}
+
+.daily-card {
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.18));
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--card-bg, rgba(15, 23, 42, 0.35));
+}
+
+.daily-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.daily-card-date {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+
+/* thumb reach: the toggle is a real 44px target on touch devices */
+.daily-card-toggle {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.daily-card-main,
+.daily-card-extra {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 10px;
+  margin: 0;
+}
+
+.daily-card-extra {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--overlay-7, rgba(148, 163, 184, 0.25));
+}
+
+.daily-card dt {
+  font-size: 0.68rem;
+  opacity: 0.6;
+}
+
+.daily-card dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap.cards-mode {
+  overflow-x: visible;
+}
+
+.table-wrap.cards-mode + .scroll-hint,
+.cards-mode ~ .scroll-hint {
+  display: none;
+}
+
+/* §四 phone pass: every primary control keeps a 44px touch target */
+@media (max-width: 767px) {
+  .range button,
+  .section-nav a,
+  .tool,
+  select {
+    min-height: 44px;
+  }
+}
