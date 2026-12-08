@@ -48,10 +48,15 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
   console.log(JSON.stringify(data));
   expect(data.kpis >= 6, `expect >=6 KPI cards, got ${data.kpis}`);
   expect(data.canvases >= 4, `expect >=4 canvases, got ${data.canvases}`);
-  expect(
-    data.tableRows >= 10 && data.tableRows <= 30,
-    `expect 10-30 table rows, got ${data.tableRows}`
-  );
+  const isPublic = await page
+    .evaluate(() => Boolean(document.querySelector('.public-note')))
+    .catch(() => false);
+  if (!isPublic) {
+    expect(
+      data.tableRows >= 10 && data.tableRows <= 30,
+      `expect 10-30 table rows, got ${data.tableRows}`
+    );
+  }
 
   const kpiText = await page.locator('.kpi').first().innerText().catch(() => '');
   expect(kpiText.includes('单日'), 'KPI line shows 单日 + its own data date');
@@ -181,7 +186,9 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
 
   // --- body module keeps its own timeline ---------------------------------
   // Default view is "all history", so the card must not be empty even though
-  // the top bar starts on the last 90 days.
+  // the top bar starts on the last 90 days. Public bundles gate body data
+  // (§五 private_raw) — the module then shows its honest notice instead.
+  if (!isPublic) {
   const bodyCards = await page.locator('#body-metrics .metric-card').count();
   expect(bodyCards > 0, `expect body metric cards on first paint, got ${bodyCards}`);
   const bodyHint = await page.locator('#body-hint').innerText().catch(() => '');
@@ -200,6 +207,7 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
     await page.locator('#body-range button[data-body-range="all"]').click();
     await page.waitForTimeout(300);
   }
+  }
 
   // --- the recent activities link to the sport sites ----------------------
   // The activity rows are the bridge between the health dashboard and the
@@ -213,7 +221,9 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
       hrefs: links.slice(0, 3).map((a) => a.getAttribute('href')),
     };
   });
-  expect(activities.rows > 0, `the recent activities table has rows (got ${activities.rows})`);
+  if (!isPublic) {
+    expect(activities.rows > 0, `the recent activities table has rows (got ${activities.rows})`);
+  }
   expect(
     activities.links === activities.rows,
     `every activity row links to its sport site (${activities.links}/${activities.rows})`
@@ -348,7 +358,9 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
     !legacyState.label.includes('失败'),
     `legacy engine pass must not show a fatal banner (got "${legacyState.label}")`
   );
-  expect(legacyState.bodyCards > 0, 'legacy engine pass still renders the body card');
+  if (!isPublic) {
+    expect(legacyState.bodyCards > 0, 'legacy engine pass still renders the body card');
+  }
   await legacy.close();
 
 
@@ -386,7 +398,9 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
   console.log('chart-missing state:', JSON.stringify(faultState));
   expect(faultProblems.length === 0, `chart-missing pass raised errors: ${faultProblems.join(' | ')}`);
   expect(faultState.kpis >= 6, `chart-missing pass must keep the KPIs (got ${faultState.kpis})`);
-  expect(faultState.rows > 0, `chart-missing pass must keep the daily table (got ${faultState.rows} rows)`);
+  if (!isPublic) {
+    expect(faultState.rows > 0, `chart-missing pass must keep the daily table (got ${faultState.rows} rows)`);
+  }
   expect(faultState.status.includes('图表库'), `chart-missing pass must say the chart library failed (got "${faultState.status}")`);
   expect(faultState.retry >= 1, 'chart-missing pass must offer a retry');
   await faultPage.close();
@@ -424,30 +438,41 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
   phone.on('pageerror', (e) => phoneProblems.push(`phone pageerror: ${e.message}`));
   phone.on('console', (m) => m.type() === 'error' && phoneProblems.push(`phone console.error: ${m.text()}`));
   await phone.goto(url, { waitUntil: 'domcontentloaded' });
-  await phone.waitForSelector('.daily-card', { timeout: 20000 });
-  const phoneState = await phone.evaluate(() => ({
-    cards: document.querySelectorAll('.daily-card').length,
-    tableCells: document.querySelectorAll('#daily-table td').length,
-    toggle: (() => { const b = document.querySelector('.daily-card-toggle'); const r = b?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; })(),
-    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  }));
-  expect(phoneState.cards >= 10, `phone shows row cards, got ${phoneState.cards}`);
-  expect(phoneState.tableCells === 0, 'phone hides the wide table in card mode');
-  expect(
-    phoneState.toggle && phoneState.toggle[0] >= 44 && phoneState.toggle[1] >= 44,
-    `card toggle is a 44px touch target, got ${JSON.stringify(phoneState.toggle)}`
-  );
-  expect(phoneState.overflow <= 1, `phone has no horizontal overflow, got ${phoneState.overflow}px`);
-  // tap the toggle → details expand, aria state follows
-  await phone.locator('.daily-card-toggle').first().tap();
-  await phone.waitForTimeout(200);
-  const expanded = await phone.evaluate(() => {
-    const btn = document.querySelector('.daily-card-toggle');
-    const extra = document.getElementById(`daily-extra-${btn.dataset.date}`);
-    return extra ? { aria: btn.getAttribute('aria-expanded'), visible: !extra.hidden } : null;
-  });
-  expect(expanded && expanded.aria === 'true' && expanded.visible, 'card details expand with aria-expanded');
-  // tapping a chart shows the DOM tooltip (touch users get the same card)
+  // Public bundles gate the daily table entirely (§五) — assert the honest
+  // notice instead of row cards; full bundles must show the card mode.
+  const phonePublic = await phone
+    .waitForSelector('.public-note, .daily-card', { timeout: 20000 })
+    .then(() => phone.evaluate(() => Boolean(document.querySelector('.public-note'))))
+    .catch(() => false);
+  if (phonePublic) {
+    expect(true, 'phone public bundle shows the gated notice');
+  } else {
+    const phoneState = await phone.evaluate(() => ({
+      cards: document.querySelectorAll('.daily-card').length,
+      tableCells: document.querySelectorAll('#daily-table td').length,
+      toggle: (() => { const b = document.querySelector('.daily-card-toggle'); const r = b?.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; })(),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    expect(phoneState.cards >= 10, `phone shows row cards, got ${phoneState.cards}`);
+    expect(phoneState.tableCells === 0, 'phone hides the wide table in card mode');
+    expect(
+      phoneState.toggle && phoneState.toggle[0] >= 44 && phoneState.toggle[1] >= 44,
+      `card toggle is a 44px touch target, got ${JSON.stringify(phoneState.toggle)}`
+    );
+    expect(phoneState.overflow <= 1, `phone has no horizontal overflow, got ${phoneState.overflow}px`);
+    // tap the toggle → details expand, aria state follows
+    await phone.locator('.daily-card-toggle').first().tap();
+    await phone.waitForTimeout(200);
+    const expanded = await phone.evaluate(() => {
+      const btn = document.querySelector('.daily-card-toggle');
+      const extra = document.getElementById(`daily-extra-${btn.dataset.date}`);
+      return extra ? { aria: btn.getAttribute('aria-expanded'), visible: !extra.hidden } : null;
+    });
+    expect(expanded && expanded.aria === 'true' && expanded.visible, 'card details expand with aria-expanded');
+    console.log('phone pass:', JSON.stringify(phoneState));
+  }
+  // tapping a chart shows the DOM tooltip (touch users get the same card) —
+  // both full and public bundles have charts
   const canvas = phone.locator('canvas').first();
   await canvas.scrollIntoViewIfNeeded();
   await phone.waitForTimeout(400);
@@ -460,7 +485,6 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
   });
   expect(tipOp === 1, `chart tooltip appears on tap (opacity ${tipOp})`);
   expect(phoneProblems.length === 0, `phone pass raised errors: ${phoneProblems.join(' | ')}`);
-  console.log('phone pass:', JSON.stringify(phoneState));
   await phoneCtx.close();
 
   if (problems.length) {

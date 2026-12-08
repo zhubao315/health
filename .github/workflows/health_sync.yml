@@ -145,6 +145,27 @@ jobs:
           grep -q "ASSET_BUILD = '${V}'" dashboard/app.js
           grep -o 'v=[0-9a-f]*' dashboard/index.html | sort -u
 
+      - name: Swap in the whitelisted public bundle (opt-in)
+        # 隐私白名单发布层（HEALTH 3.0 §五）：仓库变量 HEALTH_PUBLIC_MODE=true
+        # 时，Pages 上只发布白名单允许的聚合/趋势数据——逐日序列、身体成分、
+        # 活动明细、设备快照不出公开页。仓库内的 SQLite/CSV/全量 data.json
+        # 不受影响（本步骤只改本次部署的工作副本）。
+        if: vars.HEALTH_PUBLIC_MODE == 'true'
+        run: |
+          python3 - <<'PY'
+          import json
+          from coros_health import publish
+
+          data = json.load(open("dashboard/data.json"))
+          public = publish.build_public_payload(data)
+          removed = sorted(publish.removed_keys(publish.load_whitelist()))
+          with open("dashboard/data.json", "w") as f:
+              json.dump(public, f, ensure_ascii=False, separators=(",", ":"))
+          print("public bundle swapped in; removed keys:", removed)
+          assert public["exposure"] == "public"
+          assert "daily" not in public and "body" not in public
+          PY
+
       - name: Set up Node.js for the smoke test
         uses: actions/setup-node@v7
         with:

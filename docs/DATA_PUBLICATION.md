@@ -1,7 +1,19 @@
 # ACTIVE 数据公开声明（Data Publication Statement）
 
-生效：2026-11-13 · 适用：`zhubao315/{running,cycling,hiking,health}` 四个公开仓库与其 Pages 站点。
+生效：2026-11-13 · 修订：2026-12-08（HEALTH 3.0 §五：新增白名单发布层） · 适用：`zhubao315/{running,cycling,hiking,health}` 四个公开仓库与其 Pages 站点。
 这份声明回答三个问题：这里**发布了什么**、**为什么公开**、**边界在哪**。数字口径以各仓 README「数据口径」为准。
+
+## 0. HEALTH 公开白名单发布层（2026-12-08 新增）
+
+HEALTH 的 Pages 发布现在经过一个**独立发布层**：`config/public_whitelist.json` 声明四档
+（私有原始 / 私有明细分析 / 可公开聚合指标 / 可公开长期趋势），
+`coros_health/publish.py` 只读取白名单派生公开包，**原始 SQLite 与 CSV 永不改动**。
+
+- 仓库变量 `HEALTH_PUBLIC_MODE=true` 时，deploy 用白名单包替换 Pages 上的 data.json：
+  逐日序列、身体成分逐次测量、活动明细、设备快照**不出公开页**；
+  页面自动切换公开模式（图表用周聚合，日历/明细/体成分区块如实声明未发布）。
+- 未设置该变量时维持现行行为（全量 data.json），与 §1 的主动公开声明一致。
+- 切换只影响 Pages 部署产物，不影响仓库内容与 Git 历史（§4 的不可撤回声明仍然成立）。
 
 ## 1. 主动公开的内容
 

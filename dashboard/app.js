@@ -655,6 +655,7 @@ const state = {
   customRange: null, // {start, end} ISO dates; overrides `range` when set
   corrKey: 0,
   corrLag: 1,
+  publicMode: false, // 发布层公开包（exposure=public）：原始序列不在场
   heat: 'sleep_total_min',
   dailyExpanded: false,
   // rows rendered in the daily table: 30 initially, +200 per "load more".
@@ -1750,6 +1751,16 @@ const renderBodyHint = () => {
 };
 
 const renderBodyCharts = () => {
+  if (state.publicMode) {
+    const empty = document.getElementById('body-empty');
+    if (empty) {
+      empty.hidden = false;
+      empty.innerHTML = '<p class="note">公开模式：身体成分逐次测量未发布（隐私白名单 private_raw）。</p>';
+    }
+    const grid = document.querySelector('#body-card .body-charts');
+    if (grid) grid.hidden = true;
+    return;
+  }
   const empty = document.getElementById('body-empty');
   const grid = document.querySelector('#body-card .body-charts');
   const rows = bodyRows();
@@ -2202,6 +2213,19 @@ const CORR_DEFS = [
 const corrPairs = () => {
   const def = CORR_DEFS[state.corrKey];
   const all = state.data.daily;
+  // Public mode: rows are weekly aggregates — "lag k" means k rows apart
+  // (k weeks), because per-day dates no longer exist to shift.
+  if (state.publicMode) {
+    const windowRows = state.rangeRows && state.rangeRows.length ? state.rangeRows : all;
+    const pairs = [];
+    for (let i = 0; i + state.corrLag < windowRows.length; i++) {
+      const x = windowRows[i][def.x];
+      const y = windowRows[i + state.corrLag][def.y];
+      if (x === null || x === undefined || y === null || y === undefined) continue;
+      pairs.push({ x, y, date: windowRows[i].date });
+    }
+    return { def, pairs };
+  }
   const by = new Map(all.map((r) => [r.date, r]));
   // The correlation window must be the very same window every other module
   // uses. state.rangeRows already honours the preset range *and* the custom
@@ -2427,11 +2451,20 @@ const renderCorrStats = () => {
   const rows = CORR_DEFS.map((def, key) => {
     // 用全部数据算（与 data.json 的基线一致），当前视图的散点仍受 range 控制
     const all = state.data.daily;
-    const by = new Map(all.map((r) => [r.date, r]));
     const pts = [];
-    for (const r of all) {
-      const t = by.get(addDays(r.date, 1));
-      if (t && r[def.x] != null && t[def.y] != null) pts.push({ x: r[def.x], y: t[def.y] });
+    if (state.publicMode) {
+      // weekly rows: lag = k rows apart
+      for (let i = 0; i + 1 < all.length; i++) {
+        const x = all[i][def.x];
+        const y = all[i + 1][def.y];
+        if (x != null && y != null) pts.push({ x, y });
+      }
+    } else {
+      const by = new Map(all.map((r) => [r.date, r]));
+      for (const r of all) {
+        const t = by.get(addDays(r.date, 1));
+        if (t && r[def.x] != null && t[def.y] != null) pts.push({ x: r[def.x], y: t[def.y] });
+      }
     }
     const s = pearsonJs(pts);
     const server = state.data.correlations.find((c) => c.label === def.label);
@@ -2494,6 +2527,11 @@ const HEAT_KEYS = METRICS.map((m) => m).filter((m) =>
 );
 
 const renderHeatmap = () => {
+  if (state.publicMode) {
+    document.getElementById('heatmap').innerHTML =
+      '<p class="note">公开模式：逐日序列未发布（隐私白名单 private_raw）。长期趋势见基线与月度聚合。</p>';
+    return;
+  }
   const m = metric(state.heat) || metric('sleep_total_min');
   const container = document.getElementById('heatmap');
   const all = state.data.daily;
@@ -2596,6 +2634,11 @@ const contextTable = (date) => {
 
 const renderDayDetail = () => {
   const box = document.getElementById('day-detail');
+  if (state.publicMode) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
   const date = selectedDate();
   if (!date) {
     box.hidden = true;
@@ -2689,6 +2732,11 @@ const sportLink = (sport, date) => {
 // ------------------------------------------------------------- activities
 
 const renderActivities = () => {
+  if (state.publicMode) {
+    const host = document.getElementById('activities');
+    if (host) host.innerHTML = '<p class="note">公开模式：活动明细未发布（隐私白名单 private_detail）。</p>';
+    return;
+  }
   const acts = (state.data.activities_recent || [])
     .slice(-40)
     .reverse();
@@ -2901,6 +2949,20 @@ const renderDailyCards = (rows, dev, hrvSd) => {
 };
 
 const renderDailyTable = () => {
+  if (state.publicMode) {
+    document.getElementById('daily-table').innerHTML = '';
+    const cards = document.getElementById('daily-cards');
+    if (cards) cards.hidden = true;
+    const host = document.getElementById('daily-table-wrap');
+    if (host && !host.querySelector('.public-note')) {
+      const p = document.createElement('p');
+      p.className = 'note public-note';
+      p.textContent =
+        '公开模式：逐日明细未发布（隐私白名单 private_raw）。长期趋势请用「个人基线」区块，或下载周聚合 CSV。';
+      host.after(p);
+    }
+    return;
+  }
   const limit = state.dailyExpanded ? state.rangeRows.length : state.dailyLimit;
   const rows = state.rangeRows.slice(0, limit);
   const more = state.rangeRows.length - rows.length;
@@ -3340,8 +3402,41 @@ const init = async () => {
     return;
   }
   if (!state.data.daily || !state.data.daily.length) {
-    showFatal('data.json 存在但没有任何每日数据（同步可能没跑过）。');
-    return;
+    if (state.data.exposure === 'public' && (state.data.daily_weekly || []).length) {
+      // Public bundle: raw daily series were never published (§五). The charts
+      // fall back to weekly aggregates; detail views declare it honestly.
+      state.publicMode = true;
+      state.data.daily = (state.data.daily_weekly || []).map((w) => ({
+        date: w.week_start,
+        ...w,
+      }));
+      // The chart layer reads series.<key>.mean_7d/mean_28d by global index.
+      // In public mode the honest trend line IS the weekly mean — broadcast
+      // it; per-day-only fields (deviation, regularity, device baseline) are
+      // null everywhere, so charts show the trend without pretending.
+      const weekly = state.data.daily;
+      const broadcast = (key) => weekly.map((w) => (typeof w[key] === 'number' ? w[key] : null));
+      const series = {};
+      for (const key of [
+        'sleep_total_min', 'sleep_score', 'hrv_avg', 'rhr',
+        'stress_avg', 'steps', 'exercise_min', 'load_short',
+      ]) {
+        const vals = broadcast(key);
+        series[key] = { label: key, unit: '', mean_7d: vals, mean_28d: vals, median_7d: vals };
+      }
+      series.hrv = { ...series.hrv_avg, deviation: weekly.map(() => null), device_baseline: weekly.map(() => null) };
+      series.rhr = { ...series.rhr, weekly_trend: weekly.map(() => null) };
+      series.sleep = {
+        ...series.sleep_total_min,
+        regularity: weekly.map(() => null),
+        target_gap: weekly.map(() => null),
+        deep_pct: weekly.map(() => null),
+      };
+      state.data.series = series;
+    } else {
+      showFatal('data.json 存在但没有任何每日数据（同步可能没跑过）。');
+      return;
+    }
   }
 
   // Assembly steps: each one degrades on its own; nothing here may assume

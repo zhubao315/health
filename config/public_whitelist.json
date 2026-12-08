@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "description": "HEALTH 公开数据白名单（HEALTH 3.0 §五）。发布层 scripts/publish_public.py 只读本配置，从 dashboard/data.json 派生公开包；原始 SQLite 与 CSV 永不改动。四个默认档位：private_raw / private_detail 不出 Pages；public_aggregate / public_trend 可以出。改档位 = 改这里 + 重跑发布，不需要动数据管道。",
+  "categories": {
+    "private_raw": {
+      "label": "私有原始数据",
+      "publish": false,
+      "keys": ["daily", "body", "snapshot", "series"],
+      "note": "逐日原始序列、身体成分逐次测量、设备快照 JSON。公开档位下全部移除。"
+    },
+    "private_detail": {
+      "label": "私有明细分析",
+      "publish": false,
+      "keys": ["activities_recent"],
+      "note": "近 90 天活动明细（含城市级位置字段）。"
+    },
+    "public_aggregate": {
+      "label": "可公开的聚合指标",
+      "publish": true,
+      "keys": ["latest", "coverage", "correlations", "relationships", "baseline", "insights", "training"],
+      "note": "带日期的最新值、覆盖范围、相关族、个人基线窗口、周训练量、叙述洞察。"
+    },
+    "public_trend": {
+      "label": "可公开的长期趋势",
+      "publish": true,
+      "keys": ["daily_weekly", "daily_monthly"],
+      "note": "周均值与月聚合（均值/中位数/样本数/缺失比例）——发布层派生，粒度粗化即隐私边界。"
+    }
+  }
+}

@@ -50,6 +50,12 @@ def main():
         action="store_true",
         help="skip every fetch and only rebuild payload/quality/CSV from the DB",
     )
+    parser.add_argument(
+        "--publish-public",
+        action="store_true",
+        help="derive the whitelisted public bundle (dashboard/public-data.json); "
+        "raw SQLite/CSV are never touched",
+    )
     args = parser.parse_args()
 
     end = datetime.date.fromisoformat(args.end) if args.end else quality.beijing_today()
@@ -173,6 +179,19 @@ def main():
     (DASHBOARD / "data.json").write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )
+    if args.publish_public:
+        from . import publish
+
+        public = publish.build_public_payload(payload)
+        (DASHBOARD / "public-data.json").write_text(
+            json.dumps(public, ensure_ascii=False, separators=(",", ":"))
+        )
+        removed = sorted(publish.removed_keys(publish.load_whitelist()))
+        print(
+            f"[sync] public bundle: exposure=public, removed {', '.join(removed)}, "
+            f"weekly={len(public['daily_weekly'])} monthly={len(public['daily_monthly'])}",
+            flush=True,
+        )
     # last_sync only moves when every table actually synced; any table failure
     # keeps it at the old date so the next run reaches back to the gap.
     table_errors = {k: v for k, v in fetch_errors.items() if k in db.SYNC_TABLES}
