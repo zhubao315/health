@@ -140,7 +140,9 @@ def main():
         snapshots["fetched_at"] = db.utcnow_iso()
         db.add_snapshot(conn, snapshots)
 
-    if not args.skip_series:
+    # build-only must not touch the raw series archives at all: with no new
+    # rows the merge would still re-serialize the .gz and dirty git.
+    if not args.skip_series and not args.build_only:
         n1 = _merge_series(
             DATA / "hrv_series.csv.gz",
             hrv_series,
