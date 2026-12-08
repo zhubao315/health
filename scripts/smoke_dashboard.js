@@ -79,6 +79,32 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
     console.log('day-detail:', detail.slice(0, 100).replace(/\n/g, ' | '));
   }
 
+  // --- personal baseline module (§二) --------------------------------------
+  // Eight metric cards on the default 28d window; switching windows must
+  // re-render with different numbers, insufficient windows must say so
+  // instead of showing fake statistics.
+  const baselineCards = await page.locator('#baseline-grid .baseline-card').count();
+  expect(baselineCards === 8, `expect 8 baseline cards, got ${baselineCards}`);
+  // The current value is window-independent by design; the statistics are not.
+  const card365 = await page
+    .locator('#baseline-windows button[data-window="365d"]')
+    .click()
+    .then(() => page.waitForTimeout(400))
+    .then(() => page.locator('#baseline-grid .baseline-card').first().innerText())
+    .catch(() => '');
+  const card28 = await page
+    .locator('#baseline-windows button[data-window="28d"]')
+    .click()
+    .then(() => page.waitForTimeout(400))
+    .then(() => page.locator('#baseline-grid .baseline-card').first().innerText())
+    .catch(() => '');
+  expect(card365 && card28 && card365 !== card28, 'baseline window switch changes the statistics');
+  const baselineNote = await page
+    .locator('#baseline .note')
+    .innerText()
+    .catch(() => '');
+  expect(baselineNote.includes('不插值'), 'baseline section states the no-interpolation rule');
+
   // keyboard pass
   for (let i = 0; i < 30; i++) await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => {

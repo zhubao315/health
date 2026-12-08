@@ -651,6 +651,7 @@ const escHtml = (v) =>
 
 const state = {
   range: 90, // 7 / 30 / 90 / 365 / 0(全部)
+  baselineWindow: '28d', // 个人基线模块自有窗口：7d / 28d / 90d / 365d / all
   customRange: null, // {start, end} ISO dates; overrides `range` when set
   corrKey: 0,
   corrLag: 1,
@@ -2135,6 +2136,7 @@ const RENDER_STEPS = [
   { label: '周训练量表', run: () => renderWeekly(), anchor: '#weekly' },
   { label: '近期运动', run: () => renderActivities(), anchor: '#activities' },
   { label: '值得验证的变化', run: () => renderHypotheses(), anchor: '#hypotheses' },
+  { label: '个人基线', run: () => renderBaseline(), anchor: '#baseline' },
   { label: '个人档案', run: () => renderProfilePills(), anchor: '#overview' },
   { label: '档案卡', run: () => renderProfile(), anchor: '#profile-card' },
   { label: '四问速览', run: () => renderExecutiveSummary(), anchor: '#exec-summary' },
@@ -2705,6 +2707,66 @@ const renderHypotheses = () => {
           .join('');
 };
 
+// ---------------------------------------------------- personal baseline (§二)
+
+const BASELINE_TREND_ARROW = { up: '↑', down: '↓', flat: '→' };
+
+const renderBaseline = () => {
+  const host = document.getElementById('baseline-grid');
+  if (!host) return;
+  const all = state.data.baseline || {};
+  const keys = Object.keys(all);
+  if (!keys.length) {
+    host.innerHTML = '<p class="note">数据未包含基线块，请重新构建面板。</p>';
+    return;
+  }
+  const pct = (v) => (v == null ? '—' : `${Math.round(v * 1000) / 10}%`);
+  host.innerHTML = keys
+    .map((key) => {
+      const entry = all[key];
+      const blk = entry.windows[state.baselineWindow] || entry.windows['28d'];
+      const trend = blk.trend;
+      const trendText = trend
+        ? `${BASELINE_TREND_ARROW[trend.direction]} ${trend.half_delta > 0 ? '+' : ''}${num(trend.half_delta, 1)} ${entry.unit}`
+        : '—';
+      const stats =
+        blk.status === 'ok'
+          ? [
+              ['当前值', blk.current == null ? '—' : `${num(blk.current, 1)} ${entry.unit}`, blk.current_date || ''],
+              ['对比 28 天基线', blk.delta_vs_baseline == null ? '—' : `${blk.delta_vs_baseline > 0 ? '+' : ''}${num(blk.delta_vs_baseline, 1)}`, blk.baseline_28d == null ? '' : `基线 ${num(blk.baseline_28d, 1)}`],
+              ['均值 / 中位数', `${num(blk.mean, 1)} / ${num(blk.median, 1)}`, entry.unit],
+              ['波动范围 P5–P95', `${num(blk.p05, 1)} – ${num(blk.p95, 1)}`, `极值 ${num(blk.min, 1)} – ${num(blk.max, 1)}`],
+              ['样本', `${blk.n} / ${blk.days} 天`, `缺失 ${pct(blk.missing_pct)}`],
+              ['趋势（后半−前半）', trendText, trend ? `${num(trend.early_mean, 1)} → ${num(trend.late_mean, 1)}` : ''],
+            ]
+          : [];
+      const statusNote =
+        blk.status === 'insufficient'
+          ? `窗口内仅 ${blk.n} 个有效样本（门槛不足），不给统计结论`
+          : blk.status === 'no-data'
+            ? '窗口内无数据'
+            : '';
+      const wakeNote = blk.wake_day_indexed ? '醒来日' : '自然日';
+      return `<article class="baseline-card">
+        <header class="baseline-head">
+          <h3>${entry.label}</h3>
+          <span class="pill-meta">${wakeNote} · ${blk.start || '—'} → ${blk.end || '—'}</span>
+        </header>
+        ${
+          statusNote
+            ? `<p class="baseline-insufficient">${statusNote}；缺失比例 ${pct(blk.missing_pct)}</p>`
+            : `<dl class="baseline-stats">${stats
+                .map(
+                  ([dt, dd, note]) =>
+                    `<div><dt>${dt}</dt><dd>${dd}${note ? `<span class="muted"> ${note}</span>` : ''}</dd></div>`
+                )
+                .join('')}</dl>`
+        }
+      </article>`;
+    })
+    .join('');
+};
+
 // ------------------------------------------------------------- quality
 
 const QUALITY_ROWS = [
@@ -3185,6 +3247,25 @@ const init = async () => {
           sel.append(opt);
         });
         state.corrKey = 0;
+      },
+    },
+    {
+      label: '基线窗口按钮',
+      anchor: '#baseline-windows',
+      run: () => {
+        document.getElementById('baseline-windows').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-window]');
+          if (!btn) return;
+          state.baselineWindow = btn.dataset.window;
+          document
+            .querySelectorAll('#baseline-windows button[data-window]')
+            .forEach((b) => {
+              const active = b === btn;
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-pressed', String(active));
+            });
+          renderBaseline();
+        });
       },
     },
     {
