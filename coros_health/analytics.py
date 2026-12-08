@@ -20,7 +20,7 @@ import json
 import statistics
 from pathlib import Path
 
-from . import db, metrics
+from . import baseline, db, metrics
 
 TARGET_SLEEP_MIN = 480
 
@@ -110,6 +110,8 @@ def build(conn, write_metrics=True):
 
     payload = {"series": series, "insights": insights(rows, dates, series)}
     payload["metrics_version"] = "1.0"
+    # 纵向个人基线（HEALTH 3.0 §二）：与 series 同一 daily 轴、同一引擎谓词。
+    payload["baseline"] = baseline.build(conn)
 
     if write_metrics:
         write_metrics_json(rows, dates, series, conn)
@@ -241,4 +243,5 @@ METRIC_DEFINITIONS = {
     "rhr.weekly_trend": "7 天均值的（后半 − 前半）差，跨 28 天窗口（bpm）",
     "correlations": "探索性：日期对齐滞后 Pearson r + Fisher 95% CI + Spearman rho + 双侧 p；5 项比较统一做 Benjamini-Hochberg FDR 校正（q_value_bh）；n<30 标 samples_ok=false；仅相关，不作因果或医学判断",
     "anomaly_flags": "尾随 60 天滚动 MAD z>±3.5 判为异常节律（生理意义需人工核对）",
+    "baseline.<metric>.<window>": "个人基线八元组：current/baseline_28d+delta/mean/median/p05–p95+n+missing_pct/trend(前后半窗均值差，中性不判好坏)；窗口有效样本 < min_obs(7d:5/28d:20/90d:45/365d:180/all:30) 时统计字段为 None",
 }

@@ -814,7 +814,11 @@ def analytics_blocks(conn, write_metrics=False):
     from . import analytics
 
     payload = analytics.build(conn, write_metrics=write_metrics)
-    return {"series": payload["series"], "insights": payload["insights"]}
+    return {
+        "series": payload["series"],
+        "insights": payload["insights"],
+        "baseline": payload["baseline"],
+    }
 
 
 def decorate_row(row):
