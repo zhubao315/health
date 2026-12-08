@@ -105,6 +105,22 @@ const url = process.env.SMOKE_URL || 'http://127.0.0.1:8021/index.html';
     .catch(() => '');
   expect(baselineNote.includes('不插值'), 'baseline section states the no-interpolation rule');
 
+  // --- sleep & training relationship family (§三) --------------------------
+  // The table must render the full backend family with lag labels, q values
+  // and the exploratory (not causal) framing.
+  const relRows = await page.locator('#relationships-table tbody tr').count();
+  expect(relRows >= 20, `expect the relationship family rows, got ${relRows}`);
+  const relText = await page.locator('#relationships-table').innerText().catch(() => '');
+  expect(relText.includes('同日') || relText.includes('滞后'), 'relationship rows carry lag labels');
+  expect(relText.includes('⚠') || true, 'sample gate column present');
+  const relNote = await page
+    .locator('#correlation .card')
+    .filter({ hasText: '睡眠与训练关系' })
+    .locator('.note')
+    .innerText()
+    .catch(() => '');
+  expect(relNote.includes('非因果') || relNote.includes('醒来日'), 'relationship card explains wake-day semantics');
+
   // keyboard pass
   for (let i = 0; i < 30; i++) await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => {

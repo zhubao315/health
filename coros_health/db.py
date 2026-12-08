@@ -811,13 +811,14 @@ def recent_activities(conn, days=90):
 def analytics_blocks(conn, write_metrics=False):
     """Attach rolling series + insights (from analytics.build) without
     duplicating the daily rows."""
-    from . import analytics
+    from . import analytics, relationships
 
     payload = analytics.build(conn, write_metrics=write_metrics)
     return {
         "series": payload["series"],
         "insights": payload["insights"],
         "baseline": payload["baseline"],
+        "relationships": relationships.build(conn),
     }
 
 

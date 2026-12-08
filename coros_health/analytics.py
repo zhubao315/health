@@ -244,4 +244,5 @@ METRIC_DEFINITIONS = {
     "correlations": "探索性：日期对齐滞后 Pearson r + Fisher 95% CI + Spearman rho + 双侧 p；5 项比较统一做 Benjamini-Hochberg FDR 校正（q_value_bh）；n<30 标 samples_ok=false；仅相关，不作因果或医学判断",
     "anomaly_flags": "尾随 60 天滚动 MAD z>±3.5 判为异常节律（生理意义需人工核对）",
     "baseline.<metric>.<window>": "个人基线八元组：current/baseline_28d+delta/mean/median/p05–p95+n+missing_pct/trend(前后半窗均值差，中性不判好坏)；窗口有效样本 < min_obs(7d:5/28d:20/90d:45/365d:180/all:30) 时统计字段为 None",
+    "relationships": "睡眠与训练关系全族（31 项 = 原 5 组×lag 0/1/2/3 + 运动时长 2 + 跑步/骑行/长距离/规律性 9）；与 correlations 同一配对引擎（lag=1 原 5 组逐字段相等由测试锁死）；BH-FDR 全族校正；探索性，不作因果或医学判断",
 }

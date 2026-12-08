@@ -2144,6 +2144,7 @@ const RENDER_STEPS = [
   { label: '相关性散点', run: () => renderCorrChart(), anchor: '#corrChart' },
   { label: '相关性分桶', run: () => renderCorrBuckets(), anchor: '#correlation' },
   { label: '相关性统计', run: () => renderCorrStats(), anchor: '#correlation' },
+  { label: '睡眠与训练关系', run: () => renderRelationships(), anchor: '#relationships-table' },
   { label: '健康指标日历', run: () => renderHeatmap(), anchor: '#heatmap' },
   { label: '当日详情', run: () => renderDayDetail(), anchor: '#day-detail' },
   { label: '每日数据表', run: () => renderDailyTable(), anchor: '#daily-table' },
@@ -2455,6 +2456,35 @@ const renderCorrStats = () => {
   document.getElementById('corr-stats').innerHTML = `
     <thead><tr><th>关系（滞后 1 天）</th><th>r</th><th>样本 n</th><th>95% CI</th><th>后端 r*</th><th>ρ</th><th>p</th><th>q (BH)</th></tr></thead>
     <tbody>${rows.join('')}</tbody>`;
+};
+
+// 睡眠与训练关系全族（后端 relationships 引擎，31 项，BH 全族 q 值）
+const renderRelationships = () => {
+  const host = document.getElementById('relationships-table');
+  if (!host) return;
+  const results = state.data.relationships || [];
+  if (!results.length) {
+    host.innerHTML = '<tbody><tr><td>数据未包含关系族，请重新构建面板。</td></tr></tbody>';
+    return;
+  }
+  const fmt = (v, digits = 3) => (v == null ? '—' : v.toFixed(digits));
+  const rows = results
+    .slice()
+    .sort((a, b) => (a.q_value_bh ?? 1) - (b.q_value_bh ?? 1))
+    .map(
+      (r) => `<tr>
+      <td>${r.label}</td>
+      <td class="num">${fmt(r.r)}</td>
+      <td class="num">${fmt(r.spearman_rho, 2)}</td>
+      <td class="num">${r.n}${r.samples_ok === false ? ' ⚠' : ''}</td>
+      <td class="num">${r.p_value == null ? '—' : r.p_value.toFixed(3)}</td>
+      <td class="num">${fmt(r.q_value_bh)}</td>
+    </tr>`
+    )
+    .join('');
+  host.innerHTML = `
+    <thead><tr><th>比较（按 q 升序）</th><th>r</th><th>ρ</th><th>n</th><th>p</th><th>q (BH·全族)</th></tr></thead>
+    <tbody>${rows}</tbody>`;
 };
 
 // --------------------------------------------------------------- heatmap
