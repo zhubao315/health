@@ -43,3 +43,11 @@ def test_b4_navigation_and_headings():
     assert "navActive" in CSS
     assert "--active-wordmark-tracking" in CSS
     assert "aria-current='page'" in CSS
+
+
+
+def test_b5_controls():
+    assert "B5 · controls" in CSS
+    assert "[aria-pressed='true']" in CSS
+    assert "color-scheme: dark" in CSS
+    assert "var(--active-radius-pill)" in CSS

@@ -119,3 +119,36 @@
   font-family: var(--active-font-display, var(--font-display));
   letter-spacing: -0.02em;
 }
+
+/* --------------------------------------------------------------------------
+   B5 · controls. One chip vocabulary for filters, toggles and segmented
+   controls; ARIA pressed/selected states carry the visual state so markup
+   and appearance cannot drift apart.
+   ------------------------------------------------------------------------ */
+:where([class*='chip'], [class*='Chip'], [class*='pill'], [class*='Pill'],
+       [class*='filter'], [class*='Filter'], [class*='segment'], [role='tab']) {
+  border-radius: var(--active-radius-pill);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  padding: 0.35rem 0.7rem;
+  transition: background-color var(--active-fast) var(--active-ease),
+              border-color var(--active-fast) var(--active-ease),
+              color var(--active-fast) var(--active-ease);
+}
+
+:where([class*='chip'], [class*='Chip'], [class*='pill'], [class*='Pill'],
+       [class*='filter'], [class*='Filter'], [class*='segment'], [role='tab']):hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+:where([aria-pressed='true'], [aria-selected='true'], [aria-current='true']) {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+}
+
+:where(select, input[type='date'], input[type='month']) { color-scheme: dark; }
+:where([data-theme='light']) :where(select, input[type='date'], input[type='month']) {
+  color-scheme: light;
+}
