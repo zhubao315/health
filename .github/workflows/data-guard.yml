@@ -1,0 +1,79 @@
+name: Data Guard
+
+# Guards the 2026-12-08 failure mode: a local `--build-only` run against a stale
+# DB rewrote dashboard/data.json + data_quality.json, and a later feature commit
+# pushed them over the fresh artifacts the 06:44 sync had just published
+# (latest_data_date went 12-08 -> 12-02 while raw CSVs were current).
+# Raw data/*.csv is the source of truth; generated artifacts may never lag it.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-guard
+  cancel-in-progress: true
+
+jobs:
+  artifacts-fresh:
+    name: Dashboard artifacts match raw archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare generated artifacts with data/*.csv
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+          import sys
+
+
+          def last_date(path, column="date"):
+              with open(path, newline="", encoding="utf-8") as f:
+                  dates = [r[column] for r in csv.DictReader(f) if r.get(column)]
+              return max(dates) if dates else None
+
+
+          raw_daily = last_date("data/daily.csv")
+          raw_health = last_date("data/daily_health.csv")
+          quality = json.load(open("dashboard/data_quality.json", encoding="utf-8"))
+          payload = json.load(open("dashboard/data.json", encoding="utf-8"))
+          coverage = payload.get("coverage", {})
+          daily = payload.get("daily") or []
+
+          checks = {
+              "data_quality.latest_data_date": (
+                  quality.get("latest_data_date"), raw_daily
+              ),
+              "data.json.daily[-1].date": (
+                  daily[-1].get("date") if daily else None, raw_daily
+              ),
+              "data.json.coverage.daily_health.end": (
+                  coverage.get("daily_health", {}).get("end"), raw_health
+              ),
+          }
+
+          failed = False
+          for label, (got, expected) in checks.items():
+              if got != expected:
+                  print(f"::error::{label}={got}, but raw archive ends at {expected}")
+                  failed = True
+              else:
+                  print(f"{label}: {got} ok")
+
+          if failed:
+              print()
+              print("Generated dashboard artifacts are older than the raw data.")
+              print("Do NOT commit a dashboard rebuilt from a stale local DB.")
+              print("Regenerate with the real sync (it fetches, then publishes):")
+              print("  gh workflow run health_sync.yml -R zhubao315/health")
+              print("For local inspection, --build-only is now read-only; pass")
+              print("--write-artifacts only when you intentionally want to rebuild.")
+              sys.exit(1)
+          PY
