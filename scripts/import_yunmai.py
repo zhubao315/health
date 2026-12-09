@@ -86,6 +86,19 @@ def main():
     conn = db.connect(args.db)
     db.upsert(conn, "body", list(by_day.values()))
 
+    # upsert() keeps the stored value when a refreshed value is NULL, so a
+    # NEVER_ZERO placeholder already stored as 0 survives forever. Clear those
+    # placeholders explicitly: 0 on these metrics means "not measured", never
+    # a real reading.
+    cleared = 0
+    for src in NEVER_ZERO:
+        column = FIELD_MAP[src]
+        cleared += conn.execute(
+            f"UPDATE body SET {column}=NULL WHERE {column}=0"
+        ).rowcount
+    conn.commit()
+    print(f"cleared {cleared} zero placeholders")
+
     got = conn.execute("SELECT COUNT(*), MIN(date), MAX(date) FROM body").fetchone()
     print(f"body: {got[0]} days, {got[1]} -> {got[2]}")
     missing = conn.execute(
