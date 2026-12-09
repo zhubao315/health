@@ -48,7 +48,14 @@ def main():
     parser.add_argument(
         "--build-only",
         action="store_true",
-        help="skip every fetch and only rebuild payload/quality/CSV from the DB",
+        help="skip every fetch and only inspect what is in the local DB",
+    )
+    parser.add_argument(
+        "--write-artifacts",
+        action="store_true",
+        help="let --build-only rewrite CSV/SQLite meta/dashboard artifacts. Off by "
+        "default: a stale local DB must never push an older dashboard over the "
+        "one the scheduled sync just published. Real syncs always write.",
     )
     parser.add_argument(
         "--publish-public",
@@ -57,6 +64,12 @@ def main():
         "raw SQLite/CSV are never touched",
     )
     args = parser.parse_args()
+
+    # A local --build-only is a read-only inspection unless explicitly asked to
+    # publish. Guard against a stale local DB overwriting the fresh artifacts
+    # produced by the scheduled sync (2026-12-08: a 12-08 sync was rolled back
+    # to 12-02 by a later feature commit built from an old DB).
+    write_artifacts = not args.build_only or args.write_artifacts
 
     end = datetime.date.fromisoformat(args.end) if args.end else quality.beijing_today()
     start = datetime.date.fromisoformat(args.start)
@@ -161,55 +174,71 @@ def main():
         )
         print(f"[sync] hrv_series={n1} stress_series={n2}", flush=True)
 
-    for table in [
-        "daily_health",
-        "sleep",
-        "hrv",
-        "avg_hr",
-        "rhr",
-        "stress_daily",
-        "load",
-        "activities",
-    ]:
-        db.export_csv(conn, table, str(DATA / f"{table}.csv"))
-    db.export_csv(conn, "daily", str(DATA / "daily.csv"))
-
-    payload = db.dashboard_payload(conn, write_metrics=True)
-    DASHBOARD.mkdir(exist_ok=True)
-    (DASHBOARD / "data.json").write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    )
-    if args.publish_public:
-        from . import publish
-
-        public = publish.build_public_payload(payload)
-        (DASHBOARD / "public-data.json").write_text(
-            json.dumps(public, ensure_ascii=False, separators=(",", ":"))
-        )
-        removed = sorted(publish.removed_keys(publish.load_whitelist()))
-        print(
-            f"[sync] public bundle: exposure=public, removed {', '.join(removed)}, "
-            f"weekly={len(public['daily_weekly'])} monthly={len(public['daily_monthly'])}",
-            flush=True,
-        )
-    # last_sync only moves when every table actually synced; any table failure
-    # keeps it at the old date so the next run reaches back to the gap.
-    table_errors = {k: v for k, v in fetch_errors.items() if k in db.SYNC_TABLES}
-    if not table_errors:
-        db.set_meta(conn, "last_sync", end.isoformat())
-        db.set_meta(conn, "last_full_sync", end.isoformat())
+    if write_artifacts:
+        for table in [
+            "daily_health",
+            "sleep",
+            "hrv",
+            "avg_hr",
+            "rhr",
+            "stress_daily",
+            "load",
+            "activities",
+        ]:
+            db.export_csv(conn, table, str(DATA / f"{table}.csv"))
+        db.export_csv(conn, "daily", str(DATA / "daily.csv"))
     else:
         print(
-            f"[sync] partial: {', '.join(sorted(table_errors))} failed; "
-            f"last_sync stays at {db.get_meta(conn, 'last_sync')}",
+            "[sync] build-only: CSV files left untouched "
+            "(pass --write-artifacts to override)",
             flush=True,
         )
-    db.set_meta(conn, "last_run", db.utcnow_iso())
-    db.set_meta(conn, "last_fetch_errors", json.dumps(fetch_errors, ensure_ascii=False))
-    # write_quality reads last_sync/last_run/last_fetch_errors from meta, so it
-    # must run *after* they are written — otherwise the published report lags a
-    # full day behind the data it describes.
-    quality.write_quality(conn, str(DASHBOARD / "data_quality.json"))
+
+    payload = db.dashboard_payload(conn, write_metrics=write_artifacts)
+    DASHBOARD.mkdir(exist_ok=True)
+    if write_artifacts:
+        (DASHBOARD / "data.json").write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        )
+        if args.publish_public:
+            from . import publish
+
+            public = publish.build_public_payload(payload)
+            (DASHBOARD / "public-data.json").write_text(
+                json.dumps(public, ensure_ascii=False, separators=(",", ":"))
+            )
+            removed = sorted(publish.removed_keys(publish.load_whitelist()))
+            print(
+                f"[sync] public bundle: exposure=public, removed {', '.join(removed)}, "
+                f"weekly={len(public['daily_weekly'])} monthly={len(public['daily_monthly'])}",
+                flush=True,
+            )
+        # last_sync only moves when every table actually synced; any table failure
+        # keeps it at the old date so the next run reaches back to the gap.
+        table_errors = {k: v for k, v in fetch_errors.items() if k in db.SYNC_TABLES}
+        if not table_errors:
+            db.set_meta(conn, "last_sync", end.isoformat())
+            db.set_meta(conn, "last_full_sync", end.isoformat())
+        else:
+            print(
+                f"[sync] partial: {', '.join(sorted(table_errors))} failed; "
+                f"last_sync stays at {db.get_meta(conn, 'last_sync')}",
+                flush=True,
+            )
+        db.set_meta(conn, "last_run", db.utcnow_iso())
+        db.set_meta(
+            conn, "last_fetch_errors", json.dumps(fetch_errors, ensure_ascii=False)
+        )
+        # write_quality reads last_sync/last_run/last_fetch_errors from meta, so it
+        # must run *after* they are written — otherwise the published report lags a
+        # full day behind the data it describes.
+        quality.write_quality(conn, str(DASHBOARD / "data_quality.json"))
+    else:
+        print(
+            "[sync] build-only: dashboard artifacts and SQLite meta left untouched "
+            "(pass --write-artifacts to override)",
+            flush=True,
+        )
 
     print("[sync] coverage:")
     for table, info in payload["coverage"].items():

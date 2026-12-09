@@ -30,8 +30,18 @@ FIELD_MAP = {
     "somaAge": "body_age",
 }
 
-# metrics older rows report as 0 when the scale only measured weight
-NEVER_ZERO = {"fat", "muscle", "water", "bone", "protein", "somaAge"}
+# Metrics the scale reports as 0 when it did not actually measure them.
+# `visFat` is included: 0 there means "not measured" (the scale grades
+# visceral fat from 1), so publishing it as a real 0 would be a false value.
+NEVER_ZERO = {
+    "fat",
+    "muscle",
+    "water",
+    "bone",
+    "protein",
+    "somaAge",
+    "visFat",
+}
 
 
 def to_row(rec):
