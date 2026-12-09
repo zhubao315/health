@@ -100,3 +100,22 @@
     transform: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   B4 · navigation + heading system. The shared components own structure;
+   this layer only tunes type rhythm and the current-item treatment.
+   ------------------------------------------------------------------------ */
+:where([class*='wordmark'], .brand > span) {
+  font-family: var(--active-font-display, var(--font-display));
+  letter-spacing: var(--active-wordmark-tracking, 0.02em);
+}
+
+:where([class*='navActive'], [aria-current='page']) {
+  background: linear-gradient(180deg, transparent 35%,
+    color-mix(in srgb, var(--accent, var(--accent)) 12%, transparent));
+}
+
+:where([class*='hero'] h1, [class*='Hero'] h1, h1) {
+  font-family: var(--active-font-display, var(--font-display));
+  letter-spacing: -0.02em;
+}

@@ -35,3 +35,11 @@ def test_b3_surface_elevation():
     assert "[class*='card']" in CSS
     assert "box-shadow" in CSS
     assert ":where(" in CSS
+
+
+
+def test_b4_navigation_and_headings():
+    assert "B4 · navigation" in CSS
+    assert "navActive" in CSS
+    assert "--active-wordmark-tracking" in CSS
+    assert "aria-current='page'" in CSS
