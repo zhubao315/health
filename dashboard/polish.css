@@ -1,0 +1,66 @@
+/* ============================================================================
+   ACTIVE HEALTH — cross-site polish layer (B2)
+   Low specificity, token driven; the native dashboard styles always win.
+   Health keeps its own semantic metric colours (see brand tokens / style.css).
+   ========================================================================== */
+
+:where(html) { scroll-behavior: smooth; }
+
+:where(body) {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-ligatures: contextual;
+}
+
+:where(h1, h2, h3, h4) {
+  font-family: var(--font-display, var(--active-font-display));
+  letter-spacing: -0.012em;
+}
+
+:where(p, li, dd, dt, figcaption) { text-wrap: pretty; }
+
+:where(a, button, select, input, textarea, summary, [role='button']):focus-visible {
+  outline: 2px solid var(--accent, var(--active-accent-health));
+  outline-offset: 3px;
+  border-radius: var(--radius-xs, var(--active-radius-xs));
+}
+
+:where(button, select, input, textarea, [role='button']) {
+  font: inherit;
+  min-height: 44px;
+  transition: color var(--active-fast, 160ms) var(--active-ease, ease),
+              border-color var(--active-fast, 160ms) var(--active-ease, ease),
+              background-color var(--active-fast, 160ms) var(--active-ease, ease);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent, var(--active-accent-health)) 30%, transparent);
+  color: var(--text, var(--active-text));
+}
+
+:where(.tabular, time, td[data-numeral], [data-numeral]) {
+  font-family: var(--font-mono, var(--active-font-mono));
+  font-variant-numeric: tabular-nums;
+}
+
+:where(section[id], article[id], h2[id], h3[id]) {
+  scroll-margin-top: calc(var(--header-h, 64px) + var(--active-space, 4px) * 4);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg, var(--active-canvas)); }
+::-webkit-scrollbar-thumb {
+  background: var(--active-surface-hover);
+  border: 2px solid var(--bg, var(--active-canvas));
+  border-radius: var(--radius-pill, 999px);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--active-border-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html) { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

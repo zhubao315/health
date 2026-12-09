@@ -1,0 +1,29 @@
+"""B2 · cross-site polish layer contract (native HEALTH shell)."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CSS = (ROOT / "dashboard" / "polish.css").read_text()
+HTML = (ROOT / "dashboard" / "index.html").read_text()
+
+
+def test_polish_linked_after_tokens():
+    assert "./brand-tokens.css?v=__BUILD_HASH__" in HTML
+    assert HTML.index("./polish.css") > HTML.index("./brand-tokens.css")
+
+
+def test_polish_is_token_driven():
+    for token in ("--accent", "--text", "--bg", "--font-display", "--font-mono",
+                  "--radius-xs", "--radius-pill", "--active-fast", "--active-ease",
+                  "--active-accent-health", "--active-surface-hover"):
+        assert token in CSS, token
+    assert ":where(" in CSS
+    assert not re.search(r"#[0-9a-fA-F]{6}", CSS)
+
+
+def test_polish_accessibility_contract():
+    assert ":focus-visible" in CSS
+    assert "min-height: 44px" in CSS
+    assert "prefers-reduced-motion: reduce" in CSS
+    assert "font-variant-numeric: tabular-nums" in CSS
+    assert "scroll-margin-top" in CSS
