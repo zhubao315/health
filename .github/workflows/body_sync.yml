@@ -59,7 +59,9 @@ jobs:
         run: python scripts/import_yunmai.py /tmp/yunmai.json
 
       - name: Rebuild dashboard from the database
-        run: python -m coros_health.cli --build-only
+        # CI checks out main with the freshly imported DB, so this rebuild is
+        # intentional. Local --build-only is read-only; opt in explicitly here.
+        run: python -m coros_health.cli --build-only --write-artifacts
 
       - name: Verify dashboard artifacts
         # No new dependencies: just make sure every shipped file the deploy
