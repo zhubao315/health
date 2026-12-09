@@ -51,3 +51,12 @@ def test_b5_controls():
     assert "[aria-pressed='true']" in CSS
     assert "color-scheme: dark" in CSS
     assert "var(--active-radius-pill)" in CSS
+
+
+
+def test_b6_tables():
+    assert "B6 · tables" in CSS
+    assert ":where(th)" in CSS
+    assert "position: sticky" in CSS
+    assert "font-variant-numeric: tabular-nums" in CSS
+    assert "max-width: 700px" in CSS

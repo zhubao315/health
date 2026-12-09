@@ -152,3 +152,45 @@
 :where([data-theme='light']) :where(select, input[type='date'], input[type='month']) {
   color-scheme: light;
 }
+
+/* --------------------------------------------------------------------------
+   B6 · tables. Sticky headers, aligned numerals and readable hover rows.
+   Component rules keep priority; this layer fills in what tables lacked.
+   ------------------------------------------------------------------------ */
+:where([class*='tableContainer'], .table-wrap) {
+  scrollbar-color: var(--active-border-strong) var(--active-canvas);
+  overscroll-behavior-x: contain;
+}
+
+:where(th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--active-surface, var(--card));
+  backdrop-filter: blur(8px);
+  font-family: var(--active-font-mono, var(--font-mono));
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:where(td, th) { font-variant-numeric: tabular-nums; }
+:where(td.num, th.num, [class*='numeral']) {
+  font-family: var(--active-font-mono, var(--font-mono));
+}
+
+:where(tbody tr):hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+:where(.scroll-hint) {
+  border-radius: var(--active-radius-pill);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  background: var(--active-surface, var(--card));
+}
+
+@media (max-width: 700px) {
+  :where(td, th) { padding-left: 0.5rem; padding-right: 0.5rem; }
+  :where([class*='tableContainer'], .table-wrap) { font-size: 0.82rem; }
+}
