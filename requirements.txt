@@ -1,3 +1,3 @@
 # Pinned for the scheduled sync workflows (Python 3.11).
 requests==2.34.2
-pycryptodome==4.6.0
+pycryptodome==4.7.0
