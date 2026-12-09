@@ -27,3 +27,11 @@ def test_polish_accessibility_contract():
     assert "prefers-reduced-motion: reduce" in CSS
     assert "font-variant-numeric: tabular-nums" in CSS
     assert "scroll-margin-top" in CSS
+
+
+
+def test_b3_surface_elevation():
+    assert "B3 · surface elevation" in CSS
+    assert "[class*='card']" in CSS
+    assert "box-shadow" in CSS
+    assert ":where(" in CSS

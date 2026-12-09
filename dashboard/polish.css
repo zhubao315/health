@@ -64,3 +64,39 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* --------------------------------------------------------------------------
+   B3 · surface elevation. Hashed CSS-module class names keep their source
+   name (e.g. _metricCard_x1), so zero-specificity substring selectors let
+   every card/panel inherit one shared elevation rhythm. Component rules win.
+   ------------------------------------------------------------------------ */
+:where([class*='card'], [class*='Card'], [class*='panel'], [class*='Panel'],
+       [class*='surface'], [class*='tile'], [class*='Tile']):not(
+         [class*='map'], [class*='Map'], [class*='terrain'], [class*='Terrain']
+       ) {
+  box-shadow: 0 16px 40px -28px rgba(2, 8, 20, 0.95),
+              inset 0 1px 0 rgba(247, 250, 255, 0.035);
+  transition: box-shadow var(--active-medium) var(--active-ease),
+              transform var(--active-medium) var(--active-ease),
+              border-color var(--active-medium) var(--active-ease);
+}
+
+:where([class*='card'], [class*='Card'], [class*='panel'], [class*='Panel'],
+       [class*='surface'], [class*='tile'], [class*='Tile']):not(
+         [class*='map'], [class*='Map'], [class*='terrain'], [class*='Terrain']
+       ):hover {
+  box-shadow: 0 22px 52px -26px rgba(2, 8, 20, 0.98),
+              0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+  transform: translateY(-2px);
+}
+
+:where([data-theme='light']) :where([class*='card'], [class*='Card'],
+       [class*='panel'], [class*='Panel']) {
+  box-shadow: 0 14px 34px -24px rgba(16, 24, 40, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([class*='card'], [class*='Card'], [class*='panel'], [class*='Panel']):hover {
+    transform: none;
+  }
+}
