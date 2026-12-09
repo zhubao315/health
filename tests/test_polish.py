@@ -60,3 +60,11 @@ def test_b6_tables():
     assert "position: sticky" in CSS
     assert "font-variant-numeric: tabular-nums" in CSS
     assert "max-width: 700px" in CSS
+
+
+
+def test_b7_chart_states():
+    assert "B7 · charts" in CSS
+    assert "@keyframes active-shimmer" in CSS
+    assert "font-variant-numeric: tabular-nums" in CSS
+    assert "border: 1px dashed var(--border)" in CSS

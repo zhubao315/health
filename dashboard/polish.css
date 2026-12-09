@@ -194,3 +194,44 @@
   :where(td, th) { padding-left: 0.5rem; padding-right: 0.5rem; }
   :where([class*='tableContainer'], .table-wrap) { font-size: 0.82rem; }
 }
+
+/* --------------------------------------------------------------------------
+   B7 · charts and states. Empty / tooltip / legend surfaces share one quiet
+   treatment; skeletons shimmer only when motion is allowed.
+   ------------------------------------------------------------------------ */
+:where([class*='Empty'], [class*='empty'], [class*='Tip'], [class*='tip'],
+       [class*='Legend'], [class*='legend']) {
+  border-radius: var(--active-radius-sm);
+  color: var(--active-text-muted, var(--muted));
+}
+
+:where([class*='Empty'], [class*='empty']) {
+  border: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  padding: 0.75rem 1rem;
+}
+
+:where([class*='Tip'], [class*='chart-tip']) {
+  border: 1px solid var(--border-strong);
+  background: var(--active-surface-raised, var(--card-hover));
+  box-shadow: 0 14px 34px -20px rgba(2, 8, 20, 0.9);
+  font-family: var(--active-font-mono, var(--font-mono));
+  font-variant-numeric: tabular-nums;
+}
+
+:where([class*='Legend'], [class*='legend']) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem;
+}
+
+:where([class*='Skeleton'], [class*='skeleton']) {
+  border-radius: var(--active-radius-sm);
+  background: linear-gradient(100deg,
+    var(--active-surface), var(--active-surface-hover), var(--active-surface));
+  background-size: 200% 100%;
+  animation: active-shimmer 1.6s linear infinite;
+}
+
+@keyframes active-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
