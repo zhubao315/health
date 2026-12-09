@@ -235,3 +235,23 @@
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+
+/* --------------------------------------------------------------------------
+   B9 · final accessibility guard. No horizontal growth from media or grids
+   at 320px; text stays legible under OS font scaling.
+   ------------------------------------------------------------------------ */
+:where(html) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(img, svg) { max-width: 100%; }
+:where([class*='grid'], [class*='Grid']) { min-width: 0; }
+
+@media (max-width: 767px) {
+  :where(section, article, main, [class*='grid'], [class*='Grid']) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .heat-months { width: 100%; min-width: 0; }
+  .hmonth { flex: 1 1 100%; min-width: 0; }
+  /* baseline cards used a 320px min track — wider than a 320px viewport
+     after gutters. Single-column below 768px keeps every card reachable. */
+  .baseline-grid { grid-template-columns: minmax(0, 1fr); }
+}

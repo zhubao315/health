@@ -68,3 +68,15 @@ def test_b7_chart_states():
     assert "@keyframes active-shimmer" in CSS
     assert "font-variant-numeric: tabular-nums" in CSS
     assert "border: 1px dashed var(--border)" in CSS
+
+
+
+def test_b9_accessibility_guard():
+    assert "B9 · final accessibility guard" in CSS
+    assert "text-size-adjust: 100%" in CSS
+    assert ".hmonth" in CSS and "min-width: 0" in CSS
+    assert ".baseline-grid { grid-template-columns: minmax(0, 1fr); }" in CSS
+    assert "max-width: 767px" in CSS
+    html = (ROOT / "dashboard" / "index.html").read_text()
+    assert 'id="range-start" aria-label="起始日期"' in html
+    assert 'id="range-end" aria-label="结束日期"' in html
