@@ -7,6 +7,7 @@ name: Data Guard
 # Raw data/*.csv is the source of truth; generated artifacts may never lag it.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
