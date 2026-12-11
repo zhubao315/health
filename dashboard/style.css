@@ -2464,7 +2464,7 @@ main section[id] {
   .range button,
   .tool,
   select {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   .hcell {
