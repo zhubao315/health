@@ -1058,3 +1058,5 @@ date,hrv_avg,hrv_status,hrv_normal_low,hrv_normal_high,hrv_baseline
 2026-12-11,32,Normal,30,40,35
 2026-12-12,36,Normal,30,40,35
 2026-12-13,28,Below normal,30,40,35
+2026-12-15,24,Below normal,30,40,35
+2026-12-14,29,Below normal,30,40,35
