@@ -225,10 +225,16 @@
   }
 
   if (deferInit) {
-    var schedule = (typeof window.requestIdleCallback === 'function')
+    var scheduleIdle = (typeof window.requestIdleCallback === 'function')
       ? function (fn) { window.requestIdleCallback(fn, { timeout: 3000 }); }
       : function (fn) { window.setTimeout(fn, 1500); };
-    schedule(start);
+    // Wait for window.load (all first-paint resources settled), then idle.
+    var afterLoad = function () { scheduleIdle(start); };
+    if (document.readyState === 'complete') {
+      afterLoad();
+    } else {
+      window.addEventListener('load', afterLoad, { once: true });
+    }
   } else {
     start();
   }
