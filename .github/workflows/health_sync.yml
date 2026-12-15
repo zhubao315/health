@@ -3,14 +3,11 @@ name: Health Sync
 on:
   workflow_dispatch:
   schedule:
-    # 04:05 Asia/Shanghai — five hours ahead of the old 09:07 slot. That
-    # slot was already a workaround for the scheduler delaying :00 times
-    # ("observed a 6-hour drift"), but the drift is five to seven hours
-    # now, so the pass kept landing after four in the afternoon. Fired
-    # early, this one lands near 10:00 Beijing; the incremental fetch
-    # always backfills whatever a missed or throttled run left behind.
-    # 05 minutes past the hour, and 30 min clear of hiking's weekly pass.
-    - cron: '5 20 * * *'
+    # 2026-12-15：每天 4 个槽位（UTC 2/8/14/20 点的 :05），与运动站错峰约 1 小时。
+    # 原单槽位 '5 20 * * *'（设计意图 04:05 北京）实测 12 月漂移 12-14 h，
+    # 实际落在北京 16:30-18:30，早上看站健康数据最多旧 ~2 天。
+    # 增量抓取总会补齐漏跑/被限流落下的天；无新数据时开销可忽略。
+    - cron: '5 2,8,14,20 * * *'
   push:
     branches:
       - main
