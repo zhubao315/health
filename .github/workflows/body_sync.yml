@@ -120,9 +120,36 @@ jobs:
         with:
           path: ./dashboard
 
-      - name: Deploy to GitHub Pages
+      # 2026-12-14 复盘：artifact 上传成功，但 deploy-pages 拉取 artifact
+      # 元数据时撞上平台侧瞬时故障（"Fetching artifact metadata failed"）→
+      # 部署失败、体成分数据滞留。这里加两步：先诊断（artifact 必须可见），
+      # 再有边界地重试一次（artifact 在 run 内持久，直接重发即可）。
+      - name: Verify pages artifact is visible (bounded)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5; do
+            n=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=50" \
+              | python3 -c "import json,sys; d=json.load(sys.stdin); print(sum(1 for a in d.get('artifacts',[]) if a['name']=='github-pages' and not a['expired']))" 2>/dev/null || echo 0)
+            if [ "$n" -ge 1 ]; then echo "github-pages artifact visible (attempt $i)"; exit 0; fi
+            echo "artifact not visible yet (attempt $i/5); retrying in 10s"; sleep 10
+          done
+          echo "::error::github-pages artifact never became visible via API after 5 attempts"
+          exit 1
+
+      - name: Deploy to GitHub Pages (attempt 1)
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Retry deploy (bounded, attempt 2)
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Deployment outcome
+        if: always()
+        run: echo "deploy attempt 1 outcome = ${{ steps.deployment.outcome }}"
 
   freshness:
     # Runs after deploy so a data problem never blocks publishing the panel.
