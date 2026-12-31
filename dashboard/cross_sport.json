@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T09:14:38+00:00",
+ "generated_at": "2026-12-31T20:52:05+00:00",
  "layer_version": 1,
  "schema": [
   "activity_id",
@@ -37,8 +37,8 @@
    "repo": "zhubao315/cycling",
    "branch": "main",
    "sport_type": "ride",
-   "records_raw": 8044,
-   "records_used": 8044,
+   "records_raw": 8045,
+   "records_used": 8045,
    "date_first": "2013",
    "date_last": "2026"
   },
@@ -63,12 +63,12 @@
    "hr_records": 623
   },
   "cycling": {
-   "count": 8044,
-   "distance_km": 50080.56,
-   "duration_h": 3452.42,
-   "elevation_gain_m": 155900,
-   "elevation_records": 4903,
-   "hr_records": 3408
+   "count": 8045,
+   "distance_km": 50085.99,
+   "duration_h": 3452.79,
+   "elevation_gain_m": 155913,
+   "elevation_records": 4904,
+   "hr_records": 3409
   },
   "hiking": {
    "count": 344,
@@ -534,12 +534,12 @@
      "hr_records": 124
     },
     "cycling": {
-     "count": 1147,
-     "distance_km": 6738.35,
-     "duration_h": 453.58,
-     "elevation_gain_m": 21753,
-     "elevation_records": 1142,
-     "hr_records": 1146
+     "count": 1148,
+     "distance_km": 6743.78,
+     "duration_h": 453.95,
+     "elevation_gain_m": 21766,
+     "elevation_records": 1143,
+     "hr_records": 1147
     },
     "hiking": {
      "count": 8,
@@ -551,9 +551,9 @@
     }
    },
    "totals": {
-    "count": 1279,
-    "duration_h": 664.78,
-    "elevation_gain_m": 28277
+    "count": 1280,
+    "duration_h": 665.15,
+    "elevation_gain_m": 28290
    }
   }
  ],
@@ -699,7 +699,7 @@
   {
    "month": "2026-12",
    "running": 0,
-   "cycling": 74,
+   "cycling": 75,
    "hiking": 0
   }
  ]
